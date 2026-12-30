@@ -50,5 +50,6 @@ s=r(s,"if(h==='passifs')draw()}","if(h==='passifs')draw();if(h==='catalysts')cat
 s=r(s,"stats(a,b);gear(a,b);tryon();","stats(a,b);gear(a,b);tryon();fromBuilds();")
 s=r(s,"/* ---------- rendu ---------- */",js+"\n\n/* ---------- rendu ---------- */")
 s=r(s,'arbre de passifs superposé.','arbre de passifs superposé, plus un onglet Catalysts pour bagues, amulettes et joyaux.')
+s=r(s,'/*ART*/',open('art.js').read())
 open('index.html','w').write(s)
 for f in('mods.json','dict.json','icons.json'): shutil.copy('../cata/'+f,f)
