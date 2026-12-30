@@ -3,6 +3,7 @@
 package main
 
 import (
+	"crypto/sha1"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -11,9 +12,11 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -90,8 +93,10 @@ func charge(lire func(string) ([]byte, error)) (m manifeste, p map[string][]byte
 	return
 }
 
-func prend(c *http.Client, n string, max int64) ([]byte, error) {
-	r, err := c.Get(source + n)
+func prend(c *http.Client, n string, max int64) ([]byte, error) { return lireURL(c, source+n, max) }
+
+func lireURL(c *http.Client, u string, max int64) ([]byte, error) {
+	r, err := c.Get(u)
 	if err != nil {
 		return nil, err
 	}
@@ -104,6 +109,92 @@ func prend(c *http.Client, n string, max int64) ([]byte, error) {
 		err = errors.New("fichier trop gros")
 	}
 	return b, err
+}
+
+// images de fond : dossier « images/<ascendance> » à côté de l'exe, sinon le même dossier du dépôt
+var (
+	arbre   = "https://api.github.com/repos/HuHoudas/comparateur-poe2/git/trees/main?recursive=1"
+	depot   = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/"
+	index   = map[string]entree{}
+	indexOK = make(chan struct{})
+	nomOK   = regexp.MustCompile(`^[A-Za-z]+( [A-Za-z]+)*$`)
+	exts    = map[string]string{".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+)
+
+type entree struct{ Path, Sha string }
+
+const maxImage = 15_000_000
+
+func indexe() {
+	defer close(indexOK)
+	garde := filepath.Join(dossier(), "images.json")
+	var t struct {
+		Tree []struct{ Path, Type, Sha string } `json:"tree"`
+	}
+	b, err := lireURL(&http.Client{Timeout: 7 * time.Second}, arbre, 5_000_000)
+	if err != nil || json.Unmarshal(b, &t) != nil || len(t.Tree) == 0 { // hors ligne : dernier état connu
+		if b, err = os.ReadFile(garde); err != nil || json.Unmarshal(b, &t) != nil {
+			return
+		}
+	} else if os.MkdirAll(dossier(), 0o755) == nil {
+		os.WriteFile(garde, b, 0o644)
+	}
+	for _, e := range t.Tree {
+		p := strings.Split(e.Path, "/")
+		if e.Type != "blob" || len(p) != 3 || p[0] != "images" || exts[strings.ToLower(filepath.Ext(p[2]))] == "" || !shaOK.MatchString(e.Sha) {
+			continue
+		}
+		if v, ok := index[p[1]]; !ok || e.Path < v.Path {
+			index[p[1]] = entree{e.Path, e.Sha}
+		}
+	}
+}
+
+var shaOK = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+func fond(nom string) ([]byte, string) {
+	if !nomOK.MatchString(nom) {
+		return nil, ""
+	}
+	if x, err := os.Executable(); err == nil {
+		d := filepath.Join(filepath.Dir(x), "images", nom)
+		l, _ := os.ReadDir(d)
+		for _, f := range l {
+			t := exts[strings.ToLower(filepath.Ext(f.Name()))]
+			if i, e := f.Info(); t == "" || e != nil || !i.Mode().IsRegular() || i.Size() > maxImage {
+				continue
+			}
+			if b, e := os.ReadFile(filepath.Join(d, f.Name())); e == nil {
+				return b, t
+			}
+		}
+	}
+	<-indexOK
+	e, ok := index[nom]
+	if !ok {
+		return nil, ""
+	}
+	t := exts[strings.ToLower(filepath.Ext(e.Path))]
+	juste := func(b []byte) bool { // empreinte git du fichier
+		h := sha1.Sum(append([]byte("blob "+strconv.Itoa(len(b))+"\x00"), b...))
+		return hex.EncodeToString(h[:]) == e.Sha
+	}
+	c := filepath.Join(dossier(), "images", e.Sha)
+	if b, err := os.ReadFile(c); err == nil && juste(b) {
+		return b, t
+	}
+	s := strings.Split(e.Path, "/")
+	for i := range s {
+		s[i] = url.PathEscape(s[i])
+	}
+	b, err := lireURL(&http.Client{Timeout: time.Minute}, depot+strings.Join(s, "/"), maxImage)
+	if err != nil || !juste(b) {
+		return nil, ""
+	}
+	if os.MkdirAll(filepath.Dir(c), 0o755) == nil {
+		os.WriteFile(c, b, 0o644)
+	}
+	return b, t
 }
 
 func annonce(q string) { quoi = q; close(info) }
@@ -193,6 +284,17 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := strings.TrimPrefix(r.URL.Path, "/")
+	if n, ok := strings.CutPrefix(p, "fonds/"); ok {
+		b, t := fond(n)
+		if b == nil {
+			http.NotFound(w, r)
+			return
+		}
+		h.Set("Content-Type", t)
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		w.Write(b)
+		return
+	}
 	if p == "" {
 		p = "index.html"
 	}
@@ -211,7 +313,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 	w.Write(b)
 }
 
-func window(url string) {
+func window(adr string) {
 	var c []string
 	if runtime.GOOS == "windows" {
 		for _, e := range []string{"ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"} {
@@ -226,14 +328,14 @@ func window(url string) {
 	d := dossier()
 	for _, x := range c {
 		if _, err := os.Stat(x); err == nil {
-			a := []string{"--app=" + url, "--user-data-dir=" + filepath.Join(d, "fenetre"), "--no-first-run", "--no-default-browser-check", "--window-size=1400,950"}
+			a := []string{"--app=" + adr, "--user-data-dir=" + filepath.Join(d, "fenetre"), "--no-first-run", "--no-default-browser-check", "--window-size=1400,950"}
 			if exec.Command(x, append(a, strings.Fields(os.Getenv("POE2CMP_ARGS"))...)...).Start() == nil {
 				return
 			}
 		}
 	}
 	if runtime.GOOS == "windows" { // aucun des deux : navigateur par défaut
-		exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+		exec.Command("rundll32", "url.dll,FileProtocolHandler", adr).Start()
 	}
 }
 
@@ -252,6 +354,7 @@ func main() {
 	}
 	go http.Serve(l, http.HandlerFunc(handle))
 	go majour()
+	go indexe()
 	window("http://" + addr + "/")
 	// arrêt 30 s après la fermeture de la fenêtre, ou au bout de 5 min si elle ne s'ouvre jamais
 	for idle := 0; ; {

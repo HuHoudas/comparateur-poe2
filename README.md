@@ -15,6 +15,10 @@ L'exe n'est pas signé : si Windows affiche « Windows a protégé votre ordinat
 
 Tes builds restent sur ton PC.
 
+## Images de fond
+
+Mets une image dans `images/<ascendance>` à côté de l'exe, par exemple `images/Shaman` : elle s'affiche pour chaque build de cette ascendance et reste sur ton PC. Le dossier [images](images) de ce dépôt marche pareil, mais pour tout le monde.
+
 ## Mises à jour
 
 À chaque lancement, l'app cherche une nouvelle version dans ce dépôt et la télécharge. Sans internet, elle garde la dernière version connue. Seules la page et les données sont remplacées, jamais l'exe.
