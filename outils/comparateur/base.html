@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Comparateur de builds PoE 2</title>
+<meta name="claude:search" content="Outil de comparaison de deux builds Path of Exile 2 importés depuis poe.ninja avec le bouton Copy PoB code. Affiche le stuff des deux persos en cases cliquables pour voir ce que chaque objet apporte et l’essayer sur l’autre. Montre côte à côte les stats, l'équipement mod par mod, les gemmes et l'arbre de passifs superposé. Build comparator, Path of Building diff.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Marcellus&display=swap">
+<style>
+/* Pierre sombre ; A = braise, B = givre. La couleur d'un côté = ce côté a l'avantage. */
+:root{color-scheme:dark;--bg:#1b1416;--pan:#271d20;--line:#46373b;--ink:#f3e9e4;--mut:#b9a6a4;--a:#ff8a5c;--b:#66cfe0;--af:#5a2413;--bf:#12424d}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:32px}h3{font-size:20px}p{margin:0}.w{max-width:1240px;margin:auto;padding:0 20px}.mut{color:var(--mut)}
+button,select,input,textarea{font:inherit;color:inherit}button,.bt{background:none;border:1px solid var(--mut);border-radius:4px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover,.bt:hover{background:#ffffff14}:focus-visible{outline:3px solid #fff;outline-offset:2px}a{color:inherit}
+[hidden]{display:none!important}.ca{color:var(--a)}.cb{color:var(--b)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header .w{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:18px}h1{font-size:32px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.slot{padding:26px max(20px,calc((100vw - 1240px)/2 + 20px));min-height:220px;display:grid;gap:12px;align-content:center}
+#sa{background:var(--af);padding-right:48px}#sb{background:var(--bf);padding-left:48px}
+.slot textarea{width:100%;height:92px;resize:vertical;background:#0005;border:1px solid #fff6;border-radius:4px;padding:10px;font-size:16px}
+.slot select{background:#0005;border:1px solid #fff6;border-radius:4px;min-height:44px;padding:0 10px;max-width:100%;font-size:16px}
+.slot select option{background:#271d20}
+.slot .nm{background:none;border:0;border-bottom:1px dashed #fff6;font:400 32px/1.15 Marcellus,serif;width:100%;padding:2px 0;border-radius:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.err{background:#fff;color:#7a1010;padding:8px 12px;border-radius:4px;font-weight:700}
+#swap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--bg);border:0;border-radius:50%;width:56px;height:56px;padding:0;z-index:2}
+@media(max-width:700px){.duo{grid-template-columns:minmax(0,1fr)}.slot{min-height:0}#sa,#sb{padding:22px 20px 34px}#sb{padding-top:40px}h1{font-size:27px}}
+</style>
+<header><div class="w"><h1>Comparateur de builds PoE 2</h1><div class="row"><button id="inst" hidden>Installer sur le PC</button><button id="ex">Voir l’exemple</button></div></div></header>
+<div class="duo" style="position:relative"><section class="slot" id="sa" aria-label="Build A"></section><button id="swap" title="Inverser A et B" aria-label="Inverser A et B"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h17l-5-5M22 17H5l5 5"/></svg></button><section class="slot" id="sb" aria-label="Build B"></section></div>
+<style>
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav .w{display:flex;gap:4px 20px;align-items:center;overflow-x:auto}nav a{padding:14px 0;text-decoration:none;font-weight:700;flex:none}.tabs{display:flex;gap:4px;flex:none}nav a{padding:14px 16px;border-bottom:4px solid transparent;color:var(--mut)}nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--ink);border-color:var(--ink)}@media(max-width:700px){nav .w{flex-wrap:wrap;gap:0;padding:0 12px}.tabs{overflow-x:auto;max-width:100%}nav a{padding:12px 10px}nav label{margin:0 0 0 10px}}
+nav label{margin-left:auto;flex:none;display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+main section{padding-block:32px 48px;min-height:70vh}.sub{margin:6px 0 22px;max-width:70ch;color:var(--mut)}
+#verdict{font:400 clamp(26px,3.6vw,42px)/1.15 Marcellus,serif;max-width:24em;text-wrap:balance}
+.note{margin-top:12px;max-width:70ch}
+.grp{margin-top:30px}.st{display:grid;grid-template-columns:96px minmax(0,1fr) 210px minmax(0,1fr) 96px;gap:0 14px;align-items:center;padding:7px 0;border-top:1px solid #35282c;font-variant-numeric:tabular-nums}
+.st .l{text-align:center;line-height:1.2}.st .l small{display:block;font-size:14px;font-weight:700}.st .va{text-align:right}.st .v{font-size:19px;color:var(--mut)}.st .win{font-weight:800}
+.va.win{color:var(--a)!important}.vb.win{color:var(--b)!important}
+.bar{height:12px;background:#ffffff0d}.bar i{display:block;height:100%;background:var(--mut);opacity:.5}.bar.x i{margin-left:auto}.bar.win i{opacity:1}.bar.x.win i{background:var(--a)}.bar.y.win i{background:var(--b)}
+@media(max-width:700px){.st{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:2px 8px}.st .l{grid-column:1/-1;grid-row:1}.st .v{font-size:17px}}
+</style>
+<div id="res" hidden>
+<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
+<main class="w">
+<section id="t-stats"><div id="verdict"></div><div id="vnote" class="note mut"></div><div id="statbox"></div></section>
+<style>
+.it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;padding:18px 0;border-top:1px solid var(--line)}.it h3{grid-column:1/-1;color:var(--mut);font-size:18px;margin-bottom:8px}
+.it h4{margin:0;font-size:19px;line-height:1.2}.it .bs{color:var(--mut);font-size:15px;margin-bottom:6px}.R-UNIQUE{color:#e39a5b}.R-RARE{color:#f0e07a}.R-MAGIC{color:#a5a5ff}
+.m{padding:2px 0;color:var(--mut);font-size:16px}.m.d{color:var(--ink)}.A .m.u{color:var(--a);font-weight:700}.B .m.u{color:var(--b);font-weight:700}.m small{font-size:13px;opacity:.85;margin-left:6px;font-weight:400}.m b{font-weight:800}
+.same{grid-column:1/-1;color:var(--mut)}
+@media(max-width:700px){.it{gap:0 14px}.m{font-size:15px}}
+</style>
+<style>
+.dolls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}.doll h3{margin-bottom:12px}.gr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{min-height:74px;padding:7px 9px;text-align:left;line-height:1.15;border:1px solid var(--line);background:var(--pan);display:block;overflow-wrap:break-word;hyphens:auto}.tile small{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}.tile b{font-weight:700;font-size:15px}
+.tile:disabled{background:none;cursor:default;opacity:.6}.tile[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-1px}
+.tw{position:relative;display:grid}.tw .tile{padding-right:40px;height:100%}.ck{position:absolute;right:0;top:0;width:40px;height:40px;display:grid;place-items:center;cursor:pointer}.ck input{width:20px;height:20px;margin:0}
+.tw.off .tile{background:none;opacity:.55}.tw.off b{text-decoration:line-through}
+.calc details{overflow-x:auto}.calc{border:1px solid var(--line);padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}.calc select{background:var(--pan);border:1px solid var(--mut);border-radius:4px;min-height:44px;padding:0 10px;max-width:100%}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.big strong{display:block;font:400 34px/1.1 Marcellus,serif}.big span{font-size:15px;color:var(--mut)}.big em{font-style:normal;font-weight:800;font-size:17px}
+.go:disabled{opacity:.5;cursor:default}.stale strong{opacity:.4}progress{width:100%;accent-color:var(--ink)}.calc details{margin:0}
+.tile.vs{outline:3px dashed var(--mut);outline-offset:-1px}.tile.fa{background:var(--af)}.tile.fb{background:var(--bf)}
+#insp{margin-top:24px;background:var(--pan);padding:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;scroll-margin:70px}#insp:empty{display:none}#insp .m:not(.u):not(.d){color:var(--mut)}#insp h4{margin:0 0 4px;font-size:22px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1;align-items:center}.go{background:var(--ink);color:var(--bg);font-weight:700;border-color:var(--ink)}.go:hover{background:#fff}
+.up{color:#a4e08c}.dn{color:#ff8296}.fx{width:100%}.fx td:last-child{font-weight:800}.cap{font-size:15px;color:var(--mut);margin-top:10px}
+.simb{margin-top:24px;border:2px solid var(--ink);padding:22px}.simb ul{margin:8px 0 0;padding-left:20px}
+@media(max-width:700px){.dolls,#insp{grid-template-columns:minmax(0,1fr)}#insp,.simb{padding:16px}}
+</style>
+<section id="t-stuff"><h2>Équipement</h2><p class="sub">Décoche un objet pour ne plus le compter, puis clique sur Recalculer pour avoir le vrai DPS. Clique sur son nom pour le comparer à celui de l’autre build.</p>
+<div class="dolls"><div class="doll" id="da"></div><div class="doll" id="db"></div></div>
+<div class="dolls" id="calcs" style="margin-top:22px"></div><div id="insp" aria-live="polite"></div><div id="sims"></div>
+</section>
+<section id="t-mods"><h2>Mod par mod</h2><p class="sub">En couleur : le mod n’existe que d’un côté. En gras : même mod, valeur différente.</p><div id="tot"></div><div id="items"></div></section>
+<style>
+#cvw{position:relative;margin-inline:calc(50% - 50vw);background:#120d0f}#cv{display:block;width:100%;height:min(66vh,620px);cursor:grab;touch-action:none}
+#zz{position:absolute;right:20px;bottom:20px;display:flex;gap:8px}#zz button{background:var(--bg);min-width:44px}
+#key{position:absolute;left:20px;top:16px;display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700;pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--mut);padding:8px 12px;border-radius:4px;max-width:300px;font-size:15px;line-height:1.35}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}.three ul{list-style:none;margin:10px 0 0;padding:0}.three li{padding:8px 0;border-top:1px solid #35282c}
+.three li span{display:block;font-size:15px;color:var(--mut)}details{margin-top:24px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;border-top:1px solid #35282c;text-align:right}th{color:var(--mut);font-weight:500}th:first-child,td:first-child{text-align:left;padding-left:0}
+@media(max-width:700px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="t-passifs"><h2>Arbre de passifs</h2><p class="sub" id="psum"></p>
+<div id="cvw"><canvas id="cv" tabindex="0" aria-label="Arbre de passifs superposé des deux builds"></canvas><div id="key"></div><div id="zz"><button id="zo" aria-label="Dézoomer">−</button><button id="zi" aria-label="Zoomer">+</button><button id="zf">Recentrer</button></div><div id="tip" hidden></div></div>
+<div id="plist"></div></section>
+<section id="t-gemmes"><h2>Gemmes</h2><p class="sub">Niveau de la gemme elle-même, sans les « +X to Level » du stuff.</p><div id="gems"></div></section>
+</main></div>
+<footer class="w mut" style="padding-block:28px;font-size:15px">Les stats de départ viennent du code importé ; les recalculs sont faits par le moteur de Path of Building Community (licence MIT, © 2016 David Gowor), exécuté dans ta page. Données de l’arbre : Path of Building Community (PoE 2), version 1.0. Outil non affilié à Grinding Gear Games ni à poe.ninja.</footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LS={get(k){try{return JSON.parse(localStorage.getItem('poe2cmp-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('poe2cmp-'+k,JSON.stringify(v))}catch{}}};
+const S={a:null,b:null,only:!!LS.get('only')},ui={a:{},b:{}};let lib=LS.get('lib');if(!Array.isArray(lib))lib=[];let T=null;
+const fmt=(n,d=0)=>!isFinite(n)?'∞':n.toLocaleString('fr-FR',{maximumFractionDigits:d});
+
+/* ---------- import ---------- */
+async function decode(raw){
+  raw=raw.trim();if(raw[0]==='<')return raw;
+  const s=raw.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/').replace(/=+$/,'');
+  let bin;try{bin=Uint8Array.from(atob(s),c=>c.charCodeAt(0))}catch{throw Error('Ce n’est pas un code PoB. Sur la page du perso, clique « Copy PoB code », puis colle ici.')}
+  try{return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'))).text()}
+  catch{throw Error('Code incomplet ou abîmé. Recopie-le en entier depuis poe.ninja.')}
+}
+// certaines compétences (canalisées, à charge) ont leur total ailleurs que dans CombinedDPS
+const dps=o=>{o.CombinedDPS=Math.max(o.CombinedDPS||0,o.TotalDotDPS||0,o.TotalDPS||0);return o};
+const num=v=>v==null||v==='nil'||v===''?0:/inf/i.test(v)?(v.includes('-')?-Infinity:Infinity):+v||0;
+function applyRange(line,r){return line.replace(/([+-]?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g,(m,sg,lo,hi)=>{
+  const d=Math.max((lo.split('.')[1]||'').length,(hi.split('.')[1]||'').length),p=10**d;
+  let v=Math.round((+lo+(r??.5)*(hi-lo))*p+1e-6)/p;if(sg==='-')v=-v;return (sg==='+'&&v>=0?'+':'')+v})}
+function parseItem(el){
+  const L=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.data).join('\n').split('\n').map(s=>s.trim()).filter(Boolean);
+  const o={rar:(L[0]||'').replace('Rarity: ',''),name:'',base:'',q:0,mods:[],flags:[],runes:[],def:{},raw:L.join('\n')};
+  let i=1;const head=[];while(i<L.length&&!/^[A-Z][\w ]*: /.test(L[i])&&L[i]!=='Implicits: 0')head.push(L[i++]);
+  o.name=head[0]||'?';o.base=head[1]||'';let variant=null,imp=-1;
+  for(;i<L.length;i++){let s=L[i],m;
+    if(imp<0){if(m=s.match(/^Implicits: (\d+)/)){imp=+m[1];continue}
+      if(m=s.match(/^Quality: (\d+)/))o.q=+m[1];if(m=s.match(/^(Armour|Evasion|Energy Shield)(?: Rating)?: (\d+)/))o.def[m[1]]=+m[2];if(m=s.match(/^Rune: (.+)/))o.runes.push(m[1]);if(m=s.match(/^Selected Variant: (\d+)/))variant=m[1];continue}
+    if(/^(Twice Corrupted|Corrupted|Mirrored|Sanctified|Split|Unidentified)$/.test(s)){o.flags.push(s);continue}
+    const tags=[];let r=null;s=s.replace(/\{([^}]*)\}/g,(_,t)=>{const[k,v]=t.split(':');if(k==='range')r=+v.split(',')[0];else if(k==='variant'){if(variant&&!v.split(',').includes(variant))tags.push('skip')}else tags.push(k);return''}).trim();
+    const isImp=imp>0;if(imp>0)imp--;if(tags.includes('skip')||!s)continue;
+    s=applyRange(s,r);const last=o.mods[o.mods.length-1];
+    if(last&&/^[a-z]/.test(s)){last.t+=' '+s;continue}
+    const f=['rune','fractured','desecrated','crafted','enchant'].find(t=>tags.includes(t));
+    o.mods.push({t:s,f:f||(isImp?'implicit':'')})}
+  for(const m of o.mods){m.k=m.t.replace(/[+-]?\d+(\.\d+)?/g,'#');m.v=(m.t.match(/[+-]?\d+(\.\d+)?/g)||[]).map(Number)}
+  return o}
+function parse(xml){
+  const d=new DOMParser().parseFromString(xml,'text/xml'),R=d.documentElement;
+  if(R.nodeName==='PathOfBuilding')throw Error('C’est un build PoE 1. Il faut un perso Path of Exile 2.');
+  if(R.nodeName!=='PathOfBuilding2')throw Error('Le code se lit, mais ce n’est pas un build Path of Exile 2.');
+  const q=(s,r=R)=>r.querySelector(s),qa=(s,r=R)=>[...r.querySelectorAll(s)],at=(e,n)=>e?.getAttribute(n);
+  const B=q('Build'),b={cls:at(B,'className')||'',asc:at(B,'ascendClassName')||'',lvl:+at(B,'level')||0,st:{},items:{},groups:[],nodes:new Set(),attr:{},vars:{},jn:{}};
+  if(b.asc==='None'||b.asc==='nil')b.asc='';
+  qa('PlayerStat',B).forEach(e=>b.st[at(e,'stat')]=num(at(e,'value')));
+  dps(b.st);const I={};qa('Items > Item').forEach(e=>(I[at(e,'id')]=parseItem(e)).id=at(e,'id'));
+  const sets=qa('ItemSet'),set=sets.find(e=>at(e,'id')===at(q('Items'),'activeItemSet'))||sets[0];
+  qa('Slot',set||q('Items')||R).forEach(e=>{const it=I[at(e,'itemId')];if(it&&!/^Jewel /.test(at(e,'name')))b.items[at(e,'name')]=it});
+  const sk=qa('SkillSet'),ss=sk.find(e=>at(e,'id')===at(q('Skills'),'activeSkillSet'))||sk[0]||q('Skills');
+  const main=+at(B,'mainSocketGroup')||1;
+  qa('Skill',ss||R).forEach((g,i)=>{const G=qa('Gem',g).filter(e=>at(e,'nameSpec')&&at(e,'enabled')!=='false').map(e=>({n:at(e,'nameSpec'),l:+at(e,'level')||1,q:+at(e,'quality')||0,s:/Support/.test((at(e,'gemId')||'')+(at(e,'skillId')||''))}));
+    const act=G.filter(x=>!x.s);if(i+1===main)b.main=act[0]?.n||at(g,'label');if(act.length&&at(g,'enabled')!=='false')b.groups.push({main:i+1===main,act,sup:G.filter(x=>x.s)})});
+  const sp=qa('Spec'),sc=sp[(+at(q('Tree'),'activeSpec')||1)-1]||sp[0];
+  if(sc){b.ver=at(sc,'treeVersion');[at(sc,'nodes'),...[...sc.children].filter(e=>/^WeaponSet/.test(e.nodeName)).map(e=>at(e,'nodes'))].forEach(s=>(s||'').split(',').forEach(n=>+n&&b.nodes.add(+n)));
+    qa('AttributeOverride',sc).forEach(e=>[['strNodes','Strength'],['dexNodes','Dexterity'],['intNodes','Intelligence']].forEach(([k,n])=>(at(e,k)||'').split(',').forEach(i=>+i&&(b.attr[+i]=n))));
+    qa('VariantOverride',sc).forEach(e=>b.vars[+at(e,'nodeId')]=at(e,'effectId'));
+    let j=0;qa('Sockets > Socket',sc).forEach(e=>{const it=I[at(e,'itemId')];if(it&&b.nodes.has(+at(e,'nodeId'))){b.items['Jewel '+(++j)]=it;b.jn['Jewel '+j]=at(e,'nodeId')}})}
+  return b}
+async function load(side,raw,name,ex){
+  const u=ui[side];u.err='';u.url='';raw=raw.trim();if(!raw)return;
+  if(/^(https?:\/\/)?(www\.)?poe\.ninja\//i.test(raw)){u.url=raw.startsWith('http')?raw:'https://'+raw;try{u.name=decodeURIComponent((u.url.match(/character\/([^/?#]+)/)||[])[1]||'')}catch{}slot(side);return}
+  try{const x=await decode(raw),b=parse(x);b.xml=x;b.code=raw;b.ex=!!ex;b.name=name||u.name||`${b.asc||b.cls} ${b.lvl}`;S[side]=b;u.edit=false;u.name='';if(!ex)save(b);keep()}
+  catch(e){u.err=e.message}
+  render()}
+function save(b){lib=lib.filter(x=>x.code!==b.code);lib.unshift({name:b.name,code:b.code,d:`${b.asc||b.cls} ${b.lvl}`});lib=lib.slice(0,25);LS.set('lib',lib)}
+const state=()=>({a:S.a&&{name:S.a.name,code:S.a.code,ex:S.a.ex},b:S.b&&{name:S.b.name,code:S.b.code,ex:S.b.ex}});
+function keep(){LS.set('cur',state());window.claude?.hot?.snapshot?.(state)}
+
+/* ---------- panneaux ---------- */
+function slot(k){const b=S[k],u=ui[k],el=$('s'+k),L=k.toUpperCase();
+  if(b&&!u.edit){el.innerHTML=`<input class="nm" id="nm${k}" aria-label="Nom du build ${L}" value="${esc(b.name)}" maxlength="40"><p>${esc(b.asc||b.cls)}, niveau ${b.lvl}${b.main?` · ${esc(b.main)}`:''}${b.ex?'<br>Build d’exemple, inventé':''}</p><div class="row"><button data-e="${k}">Changer de build</button></div>`;return}
+  el.innerHTML=`<h2>Build ${L}</h2>${u.url?`<p>Je ne peux pas lire le lien directement. <a href="${esc(u.url)}" target="_blank" rel="noopener"><b>Ouvre ${esc(u.name||'la page')}</b></a>, clique « Copy PoB code », puis colle le code ici.</p>`:`<p>Sur la page du perso sur <a href="https://poe.ninja/poe2/builds" target="_blank" rel="noopener">poe.ninja</a>, clique « Copy PoB code », puis colle ici.</p>`}${u.err?`<p class="err" role="alert">${esc(u.err)}</p>`:''}<textarea id="ta${k}" data-t="${k}" spellcheck="false" placeholder="Colle le code PoB du build ${L}" aria-label="Code PoB du build ${L}"></textarea><div class="row">${lib.length?`<select id="sl${k}" data-l="${k}" aria-label="Mes builds importés"><option value="">Mes builds…</option>${lib.map((x,i)=>`<option value="${i}">${esc(x.name)} (${esc(x.d)})</option>`).join('')}</select>`:''}${b?`<button data-c="${k}">Annuler</button>`:''}</div>`}
+document.querySelector('.duo').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.e){ui[d.e]={edit:true};slot(d.e);$('ta'+d.e).focus()}if(d.c){ui[d.c]={};slot(d.c)}});
+document.querySelector('.duo').addEventListener('input',e=>{const d=e.target.dataset;if(d.t){const v=e.target.value;if(v.trim().length>20)load(d.t,v)}});
+document.querySelector('.duo').addEventListener('change',e=>{const d=e.target.dataset;if(d.l&&e.target.value!==''){const x=lib[+e.target.value];load(d.l,x.code,x.name)}
+  const m=e.target.id.match(/^nm([ab])$/);if(m){const b=S[m[1]];b.name=e.target.value.trim()||`${b.asc||b.cls} ${b.lvl}`;if(!b.ex)save(b);keep();render()}});
+$('swap').onclick=()=>{[S.a,S.b]=[S.b,S.a];[ui.a,ui.b]=[ui.b,ui.a];keep();render()};
+$('ex').onclick=example;
+async function example(){const E=await(await fetch('example.json')).json();ui.a={};ui.b={};await load('a',E[0].code,E[0].name,1);await load('b',E[1].code,E[1].name,1)}
+
+/* ---------- stats ---------- */
+const X=100,ST=[['Dégâts',[['CombinedDPS','DPS total (compétence principale)'],['FullDPS','Full DPS'],['TotalDPS','DPS des coups'],['TotalDotDPS','DPS sur la durée'],['IgniteDPS','DPS Ignite'],['PoisonDPS','DPS Poison'],['BleedDPS','DPS Saignement'],['AverageHit','Coup moyen'],['Speed','Utilisations par seconde',2],['CritChance','Chance de critique',1,'%'],['CritMultiplier','Multiplicateur critique',0,'%',X],['HitChance','Chance de toucher',0,'%'],['AreaOfEffectRadiusMetres','Rayon de zone',1,' m']]],
+['Survie',[['TotalEHP','Vie effective (EHP)'],['Life','Vie'],['EnergyShield','Bouclier d’énergie'],['Ward','Runic Ward'],['Mana','Mana'],['Spirit','Esprit'],['Armour','Armure'],['PhysicalDamageReduction','Réduction physique',0,'%'],['Evasion','Évasion'],['EvadeChance','Chance d’esquive',0,'%'],['DeflectChance','Déflexion',0,'%'],['EffectiveBlockChance','Blocage',0,'%']]],
+['Coup maximum encaissé',[['PhysicalMaximumHitTaken','Physique'],['FireMaximumHitTaken','Feu'],['ColdMaximumHitTaken','Froid'],['LightningMaximumHitTaken','Foudre'],['ChaosMaximumHitTaken','Chaos']]],
+['Résistances',[['FireResist','Feu',0,'%'],['ColdResist','Froid',0,'%'],['LightningResist','Foudre',0,'%'],['ChaosResist','Chaos',0,'%']]],
+['Récupération et mobilité',[['LifeRegenRecovery','Régén. de vie',1,'/s'],['LifeLeechGainRate','Vol de vie',1,'/s'],['ManaRegenRecovery','Régén. de mana',1,'/s'],['EnergyShieldRegenRecovery','Régén. de bouclier',1,'/s'],['EffectiveMovementSpeedMod','Vitesse de déplacement',0,'%',X]]],
+['Attributs',[['Str','Force'],['Dex','Dextérité'],['Int','Intelligence']]]];
+function bars(l,a,b,d=0,u=''){const M=Math.max(Math.abs(a),Math.abs(b))||1,w=v=>!isFinite(v)?100:isFinite(M)?Math.max(0,v)/M*100:0,eq=fmt(a,d)===fmt(b,d),A=!eq&&a>b,B=!eq&&b>a,lo=Math.min(a,b),hi=Math.max(a,b);
+  const g=eq?'égal':u.trim()==='%'?`+${fmt(hi-lo,d)} pts`:lo>0&&isFinite(hi)?(hi/lo>=2?`×${fmt(hi/lo,1)}`:`+${fmt((hi/lo-1)*100,hi/lo<1.1?1:0)} %`):`+${fmt(hi-lo,d)}`;
+  return`<div class="st"><div class="v va ${A?'win':''}">${fmt(a,d)}${u}</div><div class="bar x ${A?'win':''}"><i style="width:${w(a)}%"></i></div><div class="l">${esc(l)}<small class="${A?'ca':B?'cb':'mut'}">${g}</small></div><div class="bar y ${B?'win':''}"><i style="width:${w(b)}%"></i></div><div class="v vb ${B?'win':''}">${fmt(b,d)}${u}</div></div>`}
+function stats(a,b){
+  $('statbox').innerHTML=ST.map(([t,R])=>{const h=R.map(([k,l,d=0,u='',m=1])=>{const x=(a.st[k]||0)*m,y=(b.st[k]||0)*m;return(!x&&!y)||(S.only&&fmt(x,d)===fmt(y,d))?'':bars(l,x,y,d,u)}).join('');return h&&`<div class="grp"><h3>${t}</h3>${h}</div>`}).join('');
+  const nm=k=>`<span class="c${k}">${esc(S[k].name)}</span>`,cmp=(k)=>{const x=a.st[k]||0,y=b.st[k]||0;if(!(x>0&&y>0)||!isFinite(x+y))return null;const r=Math.max(x,y)/Math.min(x,y);return{w:x>y?'a':'b',r,t:r<1.03?null:r>=2?`${fmt(r,1)}× plus`:`${fmt((r-1)*100)} % de plus`}};
+  const D=cmp('CombinedDPS'),E=cmp('TotalEHP');let v;
+  const s1=D&&(D.t?`${nm(D.w)} a ${D.t}${D.r>=2?' de':' de'} DPS`:'DPS quasi égal'),s2=E&&(E.t?`${nm(E.w)} a ${E.t} de vie effective`:'survie quasi égale');
+  v=D?.t&&E?.t&&D.w===E.w?`${nm(D.w)} gagne sur les deux tableaux : ${D.t.replace(' plus',' plus')} de DPS et ${E.t} de vie effective.`:s1||s2?[s1,s2].filter(Boolean).join(', ')+'.':'Comparaison des deux builds';
+  $('verdict').innerHTML=v[0]==='<'?v:v[0].toUpperCase()+v.slice(1);
+  $('vnote').innerHTML=a.main!==b.main?`Le DPS n’est pas comparable tel quel : il est calculé sur ${esc(a.main||'?')} pour A et sur ${esc(b.main||'?')} pour B.`:`DPS calculé sur ${esc(a.main||'la compétence principale')} dans les deux cas, avec la configuration PoB par défaut de chaque code.`}
+
+/* ---------- équipement ---------- */
+const SL={'Weapon 1':'Arme','Weapon 2':'Main gauche','Weapon 1 Swap':'Arme (set 2)','Weapon 2 Swap':'Main gauche (set 2)',Helmet:'Casque','Body Armour':'Torse',Gloves:'Gants',Boots:'Bottes',Amulet:'Amulette','Ring 1':'Anneau 1','Ring 2':'Anneau 2','Ring 3':'Anneau 3',Belt:'Ceinture','Flask 1':'Flacon de vie','Flask 2':'Flacon de mana'};
+function pair(a,b,p){ // anneaux, charmes, joyaux : l'ordre des emplacements ne compte pas
+  const g=o=>Object.keys(o).filter(k=>k.startsWith(p)).sort((x,y)=>x.localeCompare(y,'en',{numeric:true})).map(k=>o[k]),A=g(a),B=g(b),out=[];
+  const sc=(x,y)=>(x.name===y.name?10:0)+(x.base===y.base?3:0)+x.mods.filter(m=>y.mods.some(n=>n.k===m.k)).length;
+  while(A.length&&B.length){let best=[-1,0,0];A.forEach((x,i)=>B.forEach((y,j)=>{const s=sc(x,y);if(s>best[0])best=[s,i,j]}));out.push([A.splice(best[1],1)[0],B.splice(best[2],1)[0]])}
+  A.forEach(x=>out.push([x,null]));B.forEach(y=>out.push([null,y]));return out}
+const FL={rune:'rune',fractured:'fracturé',desecrated:'profané',crafted:'artisanat',enchant:'enchant.',implicit:'implicite'};
+function card(x,y,c,all){const only=S.only&&!all;if(!x)return`<div class="${c}"><p class="mut">Vide</p></div>`;const pool=y?y.mods.slice():[];
+  return`<div class="${c}"><h4 class="R-${esc(x.rar)}">${esc(x.name)}</h4><div class="bs">${esc(x.base)}${x.q?` · ${x.q} % qualité`:''}${x.flags.length?' · '+esc(x.flags.join(', ')):''}</div>${all?Object.entries(x.def).map(([n,v])=>`<div class="m ${!y||!y.def[n]?'u':y.def[n]===v?'':'d'}">${esc(n)} : <b>${v}</b></div>`).join(''):''}${x.mods.map(m=>{let i=pool.findIndex(n=>n.t===m.t);if(i<0)i=pool.findIndex(n=>n.k===m.k);const o=i<0?null:pool.splice(i,1)[0];
+    const cl=!o?'u':o.t===m.t?'':'d';if(only&&o&&!cl)return'';const t=esc(m.t),al=all&&m.t.match(/^Allocates (.+)/),pn=al&&passN(al[1]);return`<div class="m ${cl}">${cl==='d'?t.replace(/(&#\d+;)|([+-]?\d+(?:\.\d+)?)/g,(z,e,n)=>e||`<b>${n}</b>`):t}${m.f?`<small>${FL[m.f]}</small>`:''}${pn?`<div class="mut" style="font-size:15px;font-weight:400">${esc(pn)}</div>`:''}</div>`}).join('')}</div>`}
+const TT=[['Vie max',/^\+?# to maximum Life$/],['Mana max',/^\+?# to maximum Mana$/],['Esprit',/^\+?# to Spirit$/],['Résistance feu (%)',/^#% to Fire(?: and \w+)? Resistances?$|^#% to all Elemental Resistances$/],['Résistance froid (%)',/^#% to (?:Fire and )?Cold(?: and \w+)? Resistances?$|^#% to all Elemental Resistances$/],['Résistance foudre (%)',/^#% to (?:\w+ and )?Lightning Resistances?$|^#% to all Elemental Resistances$/],['Résistance chaos (%)',/^#% to (?:\w+ and )?Chaos Resistances?$/],['Force',/^# to (Strength(?: and \w+)?|all Attributes)$/],['Dextérité',/^# to ((?:Strength and )?Dexterity(?: and \w+)?|all Attributes)$/],['Intelligence',/^# to ((?:\w+ and )?Intelligence|all Attributes)$/],['Vitesse de déplacement (%)',/^#% increased Movement Speed$/],['Vitesse d’incantation (%)',/^#% increased Cast Speed$/],['Rareté des objets (%)',/^#% increased Rarity of Items found$/]];
+function table(rows,h){return rows.length?`<table><thead><tr><th>${h}</th><th>A</th><th>B</th><th>Écart (B − A)</th></tr></thead><tbody>${rows.map(([l,x,y])=>`<tr><td>${esc(l)}</td><td>${fmt(x,1)}</td><td>${fmt(y,1)}</td><td class="${x===y?'mut':y>x?'cb':'ca'}"><b>${y>x?'+':''}${fmt(y-x,1).replace('-','−')}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucune différence.</p>'}
+function gear(a,b){
+  const sum=(o,r)=>Object.entries(o.items).filter(([k])=>!/Flask|Charm|Swap|Set 3/.test(k)).reduce((s,[,i])=>s+i.mods.reduce((z,m)=>z+(r.test(m.k)?m.v[0]:0),0),0);
+  const rows=TT.map(([l,r])=>[l,sum(a,r),sum(b,r)]).filter(([,x,y])=>(x||y)&&!(S.only&&x===y));
+  $('tot').innerHTML=`<h3 style="margin-bottom:10px">Total apporté par le stuff et les joyaux</h3>${table(rows,'Mod')}<div style="height:34px"></div>`;
+  const R=[];const fixed=Object.keys(SL).filter(k=>!/^Ring/.test(k));
+  const add=(l,x,y)=>{if(!x&&!y)return;const same=x&&y&&x.name===y.name&&JSON.stringify(x.mods)===JSON.stringify(y.mods)&&x.q===y.q;if(same&&S.only)return;R.push(`<article class="it"><h3>${esc(l)}</h3>${same?`<div class="same"><b class="R-${esc(x.rar)}">${esc(x.name)}</b>, identique des deux côtés</div>`:card(x,y,'A')+card(y,x,'B')}</article>`)};
+  const other=[...new Set([...Object.keys(a.items),...Object.keys(b.items)])].filter(k=>!SL[k]&&!/^(Ring|Charm|Jewel) /.test(k));
+  fixed.slice(0,9).forEach(k=>add(SL[k],a.items[k],b.items[k]));pair(a.items,b.items,'Ring ').forEach(([x,y],i)=>add('Anneau '+(i+1),x,y));fixed.slice(9).forEach(k=>add(SL[k],a.items[k],b.items[k]));
+  pair(a.items,b.items,'Charm ').forEach(([x,y],i)=>add('Charme '+(i+1),x,y));pair(a.items,b.items,'Jewel ').forEach(([x,y],i)=>add('Joyau '+(i+1),x,y));other.forEach(k=>add(k,a.items[k],b.items[k]));
+  $('items').innerHTML=R.join('')||'<p class="mut">Équipement identique.</p>'}
+
+/* ---------- essai d'objets ---------- */
+// sim[perso][emplacement] = emplacement de l'objet pris à l'autre perso
+let sim={a:{},b:{}},sel=null;const oth=k=>k==='a'?'b':'a',fam=s=>s.replace(/ \d+$/,''),multi=s=>/^(Ring|Charm|Jewel) /.test(s);
+const lab=s=>SL[s]||s.replace('Charm','Charme').replace('Jewel','Joyau');
+const eff=k=>{const o={...S[k].items};for(const[t,f]of Object.entries(sim[k]))o[t]=S[oth(k)].items[f];return o};
+const GL={str:/^# to (?:Strength(?: and \w+)?|all Attributes)$/,dex:/^# to (?:(?:Strength and )?Dexterity(?: and \w+)?|all Attributes)$/,int:/^# to (?:(?:\w+ and )?Intelligence|all Attributes)$/,
+ life:/^# to maximum Life$/,lifeI:/^#% increased maximum Life$/,mana:/^# to maximum Mana$/,manaI:/^#% increased maximum Mana$/,spirit:/^# to Spirit$/,ms:/^#% increased Movement Speed$/,
+ fire:TT[3][1],cold:TT[4][1],light:TT[5][1],chaos:TT[6][1],mfire:/^#% to (?:Maximum Fire Resistance|all Maximum Elemental Resistances|all Maximum Resistances)$/i,mcold:/^#% to (?:Maximum Cold Resistance|all Maximum Elemental Resistances|all Maximum Resistances)$/i,mlight:/^#% to (?:Maximum Lightning Resistance|all Maximum Elemental Resistances|all Maximum Resistances)$/i,mchaos:/^#% to (?:Maximum Chaos Resistance|all Maximum Resistances)$/i};
+const GJ={es:/^# to maximum Energy Shield$/,esI:/^#% increased maximum Energy Shield$/,ar:/^# to Armour$/,arI:/^#% increased Armour$/,ev:/^# to Evasion Rating$/,evI:/^#% increased Evasion Rating$/};
+const ARM=/^(Helmet|Body Armour|Gloves|Boots|Weapon [12])/,LOC=/^#(%| to).*(Armour|Evasion|Energy Shield)( Rating)?$|^# to maximum Energy Shield$/;
+const bonded=k=>[...S[k].nodes].some(i=>/benefits of Bonded modifiers/i.test(T?.get(i)?.s.join()||''));
+function agg(items,bo){const z={};for(const k of[...Object.keys(GL),...Object.keys(GJ)])z[k]=0;const rest=[];
+  for(const[sl,it]of Object.entries(items)){if(!it||/Swap|Set 3/.test(sl))continue;const act=!/^(Flask|Charm) /.test(sl),arm=ARM.test(sl);if(act){z.es+=it.def['Energy Shield']||0;z.ar+=it.def.Armour||0;z.ev+=it.def.Evasion||0}
+    for(const m of it.mods){let k=m.k,t=m.t;if(/^Bonded: /.test(k)){if(!bo)continue;k=k.slice(8);t=t.slice(8)}let hit=false;
+      if(act){for(const g in GL)if(GL[g].test(k)){z[g]+=m.v[0];hit=true}if(arm&&LOC.test(k))hit=true;if(!arm)for(const g in GJ)if(GJ[g].test(k)){z[g]+=m.v[0];hit=true}}
+      if(!hit)rest.push(t)}}
+  return{z,rest}}
+// écart entre deux tenues, appliqué aux totaux calculés par Path of Building
+function effect(k,from,to){const s=S[k].st,bo=bonded(k),F=agg(from,bo),G=agg(to,bo),d={};for(const g in F.z)d[g]=G.z[g]-F.z[g];
+  const R=[],put=(l,x,y,u='',dd=0)=>{if(fmt(x,dd)!==fmt(y,dd))R.push([l,x,y,u])},inc=n=>s['Spec:'+n+'Inc']||0;
+  if(s.Life>1){const i=inc('Life');put('Vie',s.Life,Math.round((s.Life/(1+i/100)+d.life+2*d.str)*(1+(i+d.lifeI)/100)))}
+  if(s.Mana>0){const i=inc('Mana');put('Mana',s.Mana,Math.round((s.Mana/(1+i/100)+d.mana+2*d.int)*(1+(i+d.manaI)/100)))}
+  for(const[l,n,g]of[['Bouclier d’énergie','EnergyShield','es'],['Armure','Armour','ar'],['Évasion','Evasion','ev']]){const i=inc(n),x=s[n]||0;put(l,x,Math.max(0,Math.round((x/(1+i/100)+d[g])*(1+(i+d[g+'I'])/100))))}
+  put('Esprit',s.Spirit||0,(s.Spirit||0)+d.spirit);
+  for(const[l,n,g]of[['Rés. feu','Fire','fire'],['Rés. froid','Cold','cold'],['Rés. foudre','Lightning','light'],['Rés. chaos','Chaos','chaos']]){const x=s[n+'Resist']||0,ov=s[n+'ResistOverCap']||0,cap=ov>0?x:Math.max(75,x),raw=x+ov+d[g];put(l,x,Math.min(raw,cap+d['m'+g],90),'%')}
+  for(const[l,n,g]of[['Force','Str','str'],['Dextérité','Dex','dex'],['Intelligence','Int','int']])put(l,s[n]||0,(s[n]||0)+d[g]);
+  const ms=(s.EffectiveMovementSpeedMod||0)*100;put('Vitesse de déplacement',ms,ms+d.ms,'%');
+  const lose=F.rest.slice(),gain=[];G.rest.forEach(t=>{const i=lose.indexOf(t);i<0?gain.push(t):lose.splice(i,1)});return{R,gain,lose}}
+const fxT=(R,h1,h2)=>R.length?`<table class="fx"><thead><tr><th>Stat</th><th>${h1}</th><th>${h2}</th><th>Effet</th></tr></thead><tbody>${R.map(([l,x,y,u])=>`<tr><td>${l}</td><td>${fmt(x)}${u}</td><td>${fmt(y)}${u}${/^Rés\. f/.test(l)&&y<75&&y<x?' <span class="dn">sous 75</span>':''}</td><td class="${y>x?'up':'dn'}">${y>x?'+':'−'}${fmt(Math.abs(Math.round(y)-Math.round(x)))}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucun effet chiffrable sur la vie, les défenses, les résistances ou les attributs.</p>';
+const ORD=['Weapon 1','Helmet','Weapon 2','Ring 1','Body Armour','Ring 2','Gloves','Belt','Boots','Amulet','Flask 1','Flask 2'];
+function doll(k){const F=face(),vs=F&&F.p&&F.o===k&&F.k!==k?F.p:null,o=oth(k),I=eff(k),mine=S[k].items,ex=[...new Set([...Object.keys(I),...Object.keys(S[o].items)])].filter(s=>!ORD.includes(s)&&I[s]).sort((x,y)=>x.localeCompare(y,'en',{numeric:true}));
+  $('d'+k).innerHTML=`<h3 class="c${k}">${esc(S[k].name)}</h3><div class="gr">${[...ORD,...ex].map(s=>{const it=I[s],f=sim[k][s];return`<div class="tw ${it&&off[k][s]?'off':''}"><button class="tile ${f?'f'+o:''} ${vs===s?'vs':''}" data-k="${k}" data-s="${esc(s)}" aria-pressed="${!!(sel&&sel.k===k&&sel.s===s)}" ${it?'':'disabled'}><small>${esc(lab(s))}${f?` · pris à ${o.toUpperCase()}`:''}</small>${it?`<b class="R-${esc(it.rar)}">${esc(it.name)}</b>`:'Vide'}</button>${it?`<label class="ck" title="Compter dans le calcul"><input type="checkbox" data-ck="${k}" data-t="${esc(s)}" aria-label="Compter ${esc(it.name)}" ${off[k][s]?'':'checked'}></label>`:''}</div>`}).join('')}</div>`}
+function passN(n){if(!T)return'';for(const x of T.values())if(x.n===n&&(x.t==='not'||x.t==='key'))return x.s.join(' · ');return''}
+const near=(it,o,ss)=>{const C=Object.keys(S[o].items).filter(t=>fam(t)===fam(ss));let b=C.includes(ss)?ss:C[0]||null,q=-1;for(const t of C){const y=S[o].items[t],v=(y.name===it.name?20:0)+(y.base===it.base?5:0)+it.mods.filter(m=>y.mods.some(n=>n.k===m.k)).length+(t===ss?.5:0);if(v>q){q=v;b=t}}return b};
+// objet cliqué (X, du build src) face à son équivalent (Y, de l'autre build), tous deux évalués sur le perso cliqué
+function face(){if(!sel)return null;const{k,s}=sel,f=sim[k][s],src=f?oth(k):k,ss=f||s,o=oth(src),X=S[src].items[ss];if(!X)return null;
+  const p=f?(S[k].items[s]?s:null):multi(ss)?(sel.p||near(X,o,ss)):S[o].items[ss]?ss:null;return{k,s,f,src,ss,o,X,p,Y:p?S[o].items[p]:null}}
+function inspect(){const el=$('insp'),F=face();if(!F){sel=null;el.innerHTML='<p style="grid-column:1/-1" class="mut">Aucun objet sélectionné. Clique sur une case au-dessus.</p>';return}
+  const{k,s,f,src,ss,o,X,p,Y}=F,I=eff(k),wo={...I};delete wo[s];
+  const ea=src==='a'?X:Y,eb=src==='a'?Y:X,E=[wo,{...wo,[s]:ea},{...wo,[s]:eb}].map(t=>effect(k,I,t).R),ls=[...new Set(E.flat().map(x=>x[0]))];
+  const rows=ls.map(l=>{const h=E.flat().find(x=>x[0]===l);return[l,h[3],...E.map(R=>(R.find(x=>x[0]===l)||[0,0,h[1]])[2])]});
+  const opts=!f&&multi(ss)?Object.keys(S[o].items).filter(t=>fam(t)===fam(ss)).sort():[];
+  const nA=ea?esc(ea.name):'vide',nB=eb?esc(eb.name):'vide';
+  el.innerHTML=`${opts.length>1?`<label class="acts">Comparer avec <select id="vs" style="background:var(--bg);border:1px solid var(--mut);border-radius:4px;min-height:44px;padding:0 10px">${opts.map(t=>`<option value="${esc(t)}" ${t===p?'selected':''}>${esc(lab(t))} : ${esc(S[o].items[t].name)}</option>`).join('')}</select></label>`:''}
+  <div><h3 class="ca" style="margin-bottom:8px">${esc(S.a.name)}</h3>${card(ea,eb,'A',1)}</div><div><h3 class="cb" style="margin-bottom:8px">${esc(S.b.name)}</h3>${card(eb,ea,'B',1)}</div>
+  <div style="grid-column:1/-1"><h3 style="margin-bottom:8px">Ce que chaque objet donnerait à ${esc(S[k].name)}</h3>${rows.length?`<div class="scroll" style="overflow-x:auto"><table class="fx"><thead><tr><th>Stat</th><th>Sans objet</th><th class="ca">${nA}</th><th class="cb">${nB}</th><th>Écart</th></tr></thead><tbody>${rows.map(([l,u,z,x,y])=>{const x1=Math.round(x),y1=Math.round(y),w=x1>y1?'ca':y1>x1?'cb':'mut';return`<tr><td>${l}</td><td class="mut">${fmt(z)}${u}</td><td>${w==='ca'?`<b class="ca">${fmt(x)}${u}</b>`:fmt(x)+u}</td><td>${w==='cb'?`<b class="cb">${fmt(y)}${u}</b>`:fmt(y)+u}</td><td class="${w}">${x1===y1?'égal':'+'+fmt(Math.abs(x1-y1))}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Aucun effet chiffrable sur la vie, les défenses, les résistances ou les attributs.</p>'}${/^Charm/.test(s)?'<p class="cap">Un charme n’agit que pendant son activation.</p>':''}</div>
+  <div class="acts">${f?`<button class="go" data-un="${esc(s)}">Remettre l’objet d’origine</button>`:`${Y?`<button class="go" data-take="${esc(p)}">Mettre ${esc(Y.name)} sur ${esc(S[k].name)}</button>`:''}${p||fam(ss)!=='Jewel'?(sim[o][p||ss]===ss?`<button data-rm="${esc(p||ss)}">Retirer ${esc(X.name)} de ${esc(S[o].name)}</button>`:`<button data-put="${esc(p||ss)}">Mettre ${esc(X.name)} sur ${esc(S[o].name)}</button>`):''}`}<button data-copy>Copier ${esc(X.name)} pour PoB</button><span id="cpm" class="mut" role="status"></span></div>${/^Weapon/.test(ss)?'<p class="cap" style="grid-column:1/-1;margin:0">Vérifie que l’arme va avec tes compétences et ta main gauche : l’outil ne contrôle pas ce point.</p>':''}`}
+function sims(){$('sims').innerHTML=['a','b'].map(k=>{const E=Object.entries(sim[k]);if(!E.length)return'';const x=effect(k,S[k].items,eff(k)),L=(t,A,c)=>A.length?`<div><h4 class="${c}" style="margin:16px 0 0;font-size:18px">${t}</h4><ul>${A.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:'';
+  return`<div class="simb"><h3>${esc(S[k].name)} avec ${E.length} objet${E.length>1?'s':''} de ${esc(S[oth(k)].name)}</h3><p class="cap" style="margin:6px 0 14px">${E.map(([t,f])=>`${esc(lab(t))} : ${esc(S[oth(k)].items[f].name)}`).join(' · ')}</p>${fxT(x.R,'Actuel','Avec l’échange')}<div class="dolls" style="gap:0 28px">${L('Autres effets gagnés',x.gain,'up')}${L('Autres effets perdus',x.lose,'dn')}</div><p class="cap">Estimation rapide, sans le DPS. Clique sur Recalculer plus haut pour les vrais chiffres.</p><button data-reset="${k}" style="margin-top:12px">Tout remettre</button></div>`}).join('')}
+$('insp').addEventListener('change',e=>{if(e.target.id==='vs'){sel.p=e.target.value;tryon();$('vs')?.focus()}});
+function tryon(){doll('a');doll('b');inspect();sims();calcs()}
+
+/* ---------- vrai calcul : moteur Path of Building dans un worker ---------- */
+let off={a:{},b:{}},cs={a:{},b:{}},W=null,wid=0,boot=null,prog='';const wait=new Map;
+function call(op,d,tr){return new Promise((ok,ko)=>{const id=++wid;wait.set(id,[ok,ko]);W.postMessage({id,op,...d},tr||[])})}
+async function engine(){return boot??=(async()=>{const say=t=>{prog=t;calcs()};say('Téléchargement du moteur…');
+  const N=[0,1,2],got=[0,0,0],tot=45.1e6;let tick=0;
+  const parts=await Promise.all(N.map(async i=>{const R=await fetch(`pob${i}.json`);if(!R.ok)throw Error('Téléchargement impossible');const rd=R.body.getReader(),C=[];for(;;){const{done,value}=await rd.read();if(done)break;C.push(value);got[i]+=value.length;const p=Math.min(99,Math.round((got[0]+got[1]+got[2])/tot*100));if(p>=tick+3){tick=p;say(`Téléchargement du moteur : ${p} %`)}}
+    const u=new Uint8Array(got[i]);let o=0;for(const c of C){u.set(c,o);o+=c.length}return u.buffer}));
+  say('Démarrage de Path of Building…');const src=await(await fetch('engine.js')).text();W=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  W.onmessage=e=>{const w=wait.get(e.data.id);if(!w)return;wait.delete(e.data.id);e.data.err?w[1](Error(e.data.err)):w[0](e.data.r)};W.onerror=e=>{for(const w of wait.values())w[1](Error(e.message||'Le moteur s’est arrêté'));wait.clear();boot=null};
+  await call('init',{parts},parts);prog=''})().catch(e=>{boot=null;prog='';throw e})}
+// XML du build avec les objets décochés retirés et les objets échangés posés
+function variant(k,o,sm){const b=S[k],B=S[oth(k)],d=new DOMParser().parseFromString(b.xml,'text/xml'),q=(s,r=d)=>[...r.querySelectorAll(s)],at=(e,n)=>e?.getAttribute(n);
+  const its=q('Items')[0],sets=q('ItemSet'),set=sets.find(e=>at(e,'id')===at(its,'activeItemSet'))||sets[0]||its,sp=q('Spec'),spec=sp[(+at(q('Tree')[0],'activeSpec')||1)-1]||sp[0];let nid=9000,F=null;
+  const find=s=>b.jn[s]?q('Sockets > Socket',spec).find(e=>at(e,'nodeId')===b.jn[s]):[...set.children].find(e=>e.nodeName==='Slot'&&at(e,'name')===s);
+  const put=(s,v)=>{let e=find(s);if(!e){e=d.createElement('Slot');e.setAttribute('name',s);set.appendChild(e)}e.setAttribute('itemId',v);if(v!=='0'&&/^(Flask|Charm) /.test(s))e.setAttribute('active','true')};
+  for(const[t,f]of Object.entries(sm)){if(o[t])continue;const it=B.items[f],id=String(++nid);F??=new DOMParser().parseFromString(B.xml,'text/xml');const src=[...F.querySelectorAll('Items > Item')].find(e=>at(e,'id')===it.id);if(!src)continue;const c=d.importNode(src,true);c.setAttribute('id',id);its.insertBefore(c,its.firstChild);
+    const old=b.items[t];put(t,id);if(old)q('Skill').forEach(g=>{const z=at(g,'source')||'';if(z.startsWith(`Item:${old.id}:`))g.setAttribute('source',`Item:${id}:${it.name}${it.base?', '+it.base:''}`)})}
+  for(const s in o)if(o[s])put(s,'0');
+  return new XMLSerializer().serializeToString(d)}
+const okey=(k,sk)=>JSON.stringify([Object.keys(off[k]).filter(s=>off[k][s]&&eff(k)[s]).sort(),Object.entries(sim[k]).filter(([t])=>!off[k][t]).sort(),sk]);
+const ask=async(a,d)=>{const r=await call('calc',d||a);dps(r.out);return r};
+async function calc1(k,o,sm,sk){const c=cs[k];return ask({xml:variant(k,o,sm),skill:sk,n:sk&&sk===c.main?c.n:null})}
+async function baseOf(k){const c=cs[k];c.base??={};if(!c.main){const r0=await ask({xml:S[k].xml});c.main=r0.main;c.n=r0.n;c.sk??=r0.main;c.list=[...new Set(r0.skills)];c.base[r0.main]=r0}
+  return c.base[c.sk]??=await calc1(k,{},{},c.sk)}
+const val=r=>r.found?r.out.CombinedDPS||0:0;
+function desc(k){const I=eff(k),O=Object.keys(off[k]).filter(s=>off[k][s]&&I[s]).map(s=>'sans '+I[s].name),P=Object.entries(sim[k]).filter(([t])=>!off[k][t]).map(([t,f])=>'avec '+S[oth(k)].items[f].name);return[...P,...O].join(', ')||'Stuff complet'}
+async function recalc(k,each){const c=cs[k];if(c.busy)return;c.busy=true;c.err='';calcs();const B=S[k];
+  try{await engine();if(S[k]!==B)return;c.msg='Calcul en cours…';calcs();const base=await baseOf(k),key=okey(k,c.sk),d=desc(k);
+    const r=Object.keys(sim[k]).length||Object.values(off[k]).some(Boolean)?await calc1(k,off[k],sim[k],c.sk):base;
+    c.res={key,r,base,sk:c.sk};c.hist=[{d,sk:c.sk,v:val(r),e:r.out.TotalEHP||0,b:val(base),be:base.out.TotalEHP||0},...(c.hist||[]).filter(h=>!(h.d===d&&h.sk===c.sk))].slice(0,10);
+    if(each){const I=eff(k),L=Object.keys(I).filter(s=>I[s]&&!off[k][s]&&!/Swap|Set 3/.test(s)),T=[];c.each=null;for(let i=0;i<L.length;i++){c.msg=`Objet ${i+1} sur ${L.length} : ${I[L[i]].name}`;calcs();const z=await calc1(k,{...off[k],[L[i]]:true},sim[k],c.sk);T.push({s:L[i],n:I[L[i]].name,rar:I[L[i]].rar,v:val(r)-val(z),e:(r.out.TotalEHP||0)-(z.out.TotalEHP||0)})}
+      c.each={key,T:T.sort((x,y)=>y.v-x.v||y.e-x.e),v:val(r),e:r.out.TotalEHP||0}}
+  }catch(e){c.err=/WebAssembly|wasm/i.test(e.message)?'Ce navigateur bloque le moteur de calcul. Essaie dans Chrome ou Edge à jour.':'Le calcul a échoué : '+e.message.split('\n')[0]}
+  finally{c.busy=false;c.msg='';if(S[k]===B||cs[k]===c)calcs()}}
+const pct=(x,y)=>{if(Math.round(x)===Math.round(y))return'<em class="mut">inchangé</em>';const p=y?(x/y-1)*100:0,u=x>y;return`<em class="${u?'up':'dn'}">${u?'+':'−'}${y?fmt(Math.abs(p),Math.abs(p)<10?1:0)+' %':fmt(Math.abs(x-y))}</em>`};
+const sg=v=>`<td class="${Math.round(v)>0?'up':Math.round(v)<0?'dn':'mut'}">${Math.round(v)>0?'+':Math.round(v)<0?'−':''}${fmt(Math.abs(Math.round(v)))}</td>`;
+function calcs(){if(!S.a||!S.b)return;const foc=document.activeElement?.id;$('calcs').innerHTML=['a','b'].map(k=>{const c=cs[k],R=c.res,cur=R&&R.key===okey(k,c.sk),D=[];
+  if(cur&&R.r!==R.base)for(const[g,L]of ST)for(const[n,l0,dg=0,u='',m=1]of L){if(/^(TotalDotDPS|IgniteDPS|TotalDPS|FullDPS)$/.test(n)&&Math.round(R.base.out[n]||0)===Math.round(R.base.out.CombinedDPS||0))continue;const l=g[0]==='C'?'Coup max. '+l0.toLowerCase():g==='Résistances'?'Rés. '+l0.toLowerCase():l0;const x=(R.base.out[n]||0)*m,y=(R.r.out[n]||0)*m;if(fmt(x,dg)!==fmt(y,dg))D.push(`<tr><td>${esc(l)}</td><td>${fmt(x,dg)}${u}</td><td>${fmt(y,dg)}${u}</td><td class="${y>x?'up':'dn'}">${y>x?'+':'−'}${fmt(Math.abs(y-x),dg)}</td></tr>`)}
+  const ref=S[k].st.CombinedDPS,gap=R&&ref>0&&R.sk===c.main&&Math.abs(val(R.base)/ref-1)>.02;
+  return`<div class="calc"><h3>Calcul de <span class="c${k}">${esc(S[k].name)}</span></h3>
+  ${c.list?`<label>DPS mesuré sur <select id="sk${k}" data-sk="${k}">${c.list.map(n=>`<option ${n===c.sk?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+  <div class="big ${R&&!cur?'stale':''}"><div><span>DPS${R?'':' (code importé)'}</span><strong>${fmt(R?val(R.r):ref||0)}</strong>${R?pct(val(R.r),val(R.base)):''}</div><div><span>Vie effective</span><strong>${fmt(R?R.r.out.TotalEHP||0:S[k].st.TotalEHP||0)}</strong>${R?pct(R.r.out.TotalEHP||0,R.base.out.TotalEHP||0):''}</div></div>
+  <p class="mut" role="status">${c.busy?esc(prog||c.msg||'…'):R&&!cur?'Tu as changé quelque chose : recalcule pour mettre à jour.':esc(desc(k))}</p>${c.busy?'<progress></progress>':''}${c.err?`<p class="err">${esc(c.err)}</p>`:''}
+  ${cur&&!R.r.found?`<p class="cap">${esc(c.sk)} n’est plus disponible sans cet objet : son DPS tombe à 0.</p>`:''}${R&&c.sk!==c.main?`<p class="cap">Le code est réglé pour ${esc(c.main)} : sur une autre compétence, le total peut différer de poe.ninja. L’écart entre deux essais reste valable.</p>`:''}${gap?`<p class="cap">Le code annonce ${fmt(ref)} de DPS, le moteur trouve ${fmt(val(R.base))}. Fie-toi aux écarts plutôt qu’au total.</p>`:''}
+  <div class="row"><button class="go" data-calc="${k}" ${c.busy||cur?'disabled':''}>${cur&&!c.busy?'À jour':'Recalculer'}</button><button data-each="${k}" ${c.busy?'disabled':''}>Mesurer chaque objet</button>${Object.values(off[k]).some(Boolean)?`<button data-all="${k}">Tout recocher</button>`:''}</div>
+  ${D.length?`<details open><summary>Ce qui change</summary><table class="fx"><thead><tr><th>Stat</th><th>Stuff complet</th><th>Cet essai</th><th>Écart</th></tr></thead><tbody>${D.join('')}</tbody></table></details>`:''}
+  ${c.each&&c.each.key===okey(k,c.sk)?`<details open><summary>Ce que chaque objet rapporte</summary><table class="fx"><thead><tr><th>Objet</th><th>DPS</th><th>Vie effective</th></tr></thead><tbody>${c.each.T.map(t=>`<tr><td class="R-${esc(t.rar)}">${esc(t.n)}</td>${sg(t.v)}${sg(t.e)}</tr>`).join('')}</tbody></table></details>`:''}
+  ${c.hist?.length>1?`<details open><summary>Tes essais</summary><table class="fx"><thead><tr><th>Essai</th><th>DPS</th><th>Vie effective</th></tr></thead><tbody>${c.hist.map(h=>`<tr><td>${esc(h.d)}${h.sk!==c.main?` (${esc(h.sk)})`:''}</td><td>${fmt(h.v)}<br>${pct(h.v,h.b)}</td><td>${fmt(h.e)}<br>${pct(h.e,h.be)}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`}).join('');if(foc&&/^sk/.test(foc))$(foc)?.focus()}
+$('t-stuff').addEventListener('change',e=>{const d=e.target.dataset;if(d.ck){off[d.ck][d.t]=!e.target.checked;e.target.closest('.tw').classList.toggle('off',!e.target.checked);calcs()}if(d.sk){cs[d.sk].sk=e.target.value;calcs()}});
+$('t-stuff').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.calc)return recalc(d.calc);if(d.each)return recalc(d.each,1);if(d.all){off[d.all]={};doll(d.all);return calcs()}
+  if(d.s){sel=sel&&sel.k===d.k&&sel.s===d.s?null:{k:d.k,s:d.s};tryon();document.querySelector(`.tile[data-k="${d.k}"][data-s="${d.s}"]`)?.focus({preventScroll:true});if(sel)$('insp').scrollIntoView({block:'nearest'});return}
+  if(d.reset){sim[d.reset]={};sel=null;return tryon()}
+  if(!sel)return;const{k,s}=sel,o=oth(k);
+  if(d.put){for(const t in sim[o])if(sim[o][t]===s)delete sim[o][t];sim[o][d.put]=s;tryon();$('sims').lastElementChild?.scrollIntoView({block:'nearest'})}
+  else if(d.take){for(const t in sim[k])if(sim[k][t]===d.take)delete sim[k][t];sim[k][s]=d.take;delete sel.p;tryon();$('sims').lastElementChild?.scrollIntoView({block:'nearest'})}
+  else if(d.rm){delete sim[o][d.rm];tryon()}else if(d.un){delete sim[k][d.un];if(!S[k].items[d.un])sel=null;tryon()}
+  else if('copy'in d){const raw=eff(k)[s].raw;try{await navigator.clipboard.writeText(raw);$('cpm').textContent='Copié. Dans PoB : onglet Items, puis Ctrl+V.'}catch{$('cpm').innerHTML='<textarea readonly rows="4" aria-label="Texte de l’objet"></textarea>';const t=$('cpm').firstChild;t.value=raw;t.select()}}});
+
+/* ---------- gemmes ---------- */
+function gems(a,b){const B=b.groups.slice(),P=[];
+  a.groups.forEach(g=>{let i=B.findIndex(h=>h.act[0].n===g.act[0].n);if(i<0)i=B.findIndex(h=>h.act.some(x=>g.act.some(y=>y.n===x.n)));P.push([g,i<0?null:B.splice(i,1)[0]])});B.forEach(h=>P.push([null,h]));
+  P.sort((x,y)=>(y[0]?.main||y[1]?.main?1:0)-(x[0]?.main||x[1]?.main?1:0));
+  const side=(g,h,c)=>{if(!g)return`<div class="${c}"><p class="mut">Pas dans ce build</p></div>`;const all=h?[...h.act,...h.sup]:[];return`<div class="${c}">${[...g.act,...g.sup].map(x=>{const o=all.find(y=>y.n===x.n),d=o&&(o.l!==x.l||o.q!==x.q);if(S.only&&o&&!d&&x.s)return'';return`<div class="m ${!o?'u':d?'d':''}">${esc(x.n)}${x.s?'<small>support</small>':` · niv. <b>${x.l}</b>${x.q?`, <b>${x.q}</b> % qualité`:''}`}</div>`}).join('')}</div>`};
+  $('gems').innerHTML=P.map(([g,h])=>{if(S.only&&g&&h&&JSON.stringify([g.act,g.sup])===JSON.stringify([h.act,h.sup]))return'';return`<article class="it"><h3>${esc((g||h).act.map(x=>x.n).join(' + '))}${g?.main||h?.main?' (principale)':''}</h3>${side(g,h,'A')}${side(h,g,'B')}</article>`}).join('')||'<p class="mut">Gemmes identiques.</p>'}
+
+/* ---------- passifs ---------- */
+function info(id,b){const n=T.get(id);if(!n)return null;let name=n.n,s=n.s;const v=n.v?.[b?.vars[id]];if(v)[name,s]=v;const w=n.w?.[b?.asc]||n.w?.[b?.cls];if(w)[name,s]=w;if(n.t==='attr'&&b?.attr[id]){name=b.attr[id];s=['+5 to '+name]}return{name,s,t:n.t,a:n.a}}
+function passives(a,b){
+  if(!T){$('psum').textContent='Chargement de l’arbre…';return}
+  const all=new Set([...a.nodes,...b.nodes]),own=o=>[...o.nodes].filter(i=>{const t=T.get(i);return t&&!t.a&&t.t!=='quest'&&t.t!=='start'}),A=own(a),B=own(b),com=A.filter(i=>b.nodes.has(i)).length,unk=[...all].filter(i=>!T.has(i)).length;
+  $('psum').textContent=`${com} passifs en commun, ${A.length-com} seulement dans A, ${B.length-com} seulement dans B.${unk?` ${unk} passif(s) inconnu(s) : un des builds utilise une autre version de l’arbre.`:''}`;
+  $('key').innerHTML=`<span class="ca">${esc(a.name)}</span><span class="cb">${esc(b.name)}</span><span>Les deux</span>`;
+  const big=(o,p)=>[...o.nodes].filter(i=>!p.nodes.has(i)||JSON.stringify(info(i,o)?.name)!==JSON.stringify(info(i,p)?.name)).map(i=>info(i,o)).filter(x=>x&&(x.t==='key'||x.t==='not'||x.t==='quest'||(x.a&&x.t!=='start'))).sort((x,y)=>rk(x)-rk(y)||x.name.localeCompare(y.name)),rk=x=>x.t==='key'?0:x.a?1:x.t==='quest'?3:2;
+  const li=(L)=>L.length?`<ul>${L.map(x=>`<li><b>${esc(x.name)}</b>${['  · keystone','  · ascendance','','  · quête'][rk(x)]}<span>${x.s.map(esc).join('<br>')}</span></li>`).join('')}</ul>`:'<p class="mut">Rien d’unique.</p>';
+  const agg=o=>{const m=new Map();for(const i of o.nodes){const x=info(i,o);if(!x||x.t==='start')continue;x.s.forEach(l=>l.split('\n').forEach(t=>{const v=t.match(/[+-]?\d+(\.\d+)?/g)||[],k=v.length===1?t.replace(v[0],'#'):t;m.set(k,(m.get(k)||0)+(v.length===1?+v[0]:1))}))}return m},ma=agg(a),mb=agg(b);
+  const rows=[...new Set([...ma.keys(),...mb.keys()])].filter(k=>k.includes('#')).map(k=>[k.replace(/#/,'X'),ma.get(k)||0,mb.get(k)||0]).filter(r=>!(S.only&&r[1]===r[2])).sort((x,y)=>Math.abs(y[2]-y[1])-Math.abs(x[2]-x[1]));
+  $('plist').innerHTML=`<div class="three"><div><h3 class="ca">Seulement dans ${esc(a.name)}</h3>${li(big(a,b))}</div><div><h3 class="cb">Seulement dans ${esc(b.name)}</h3>${li(big(b,a))}</div></div><details id="pd"${pdo?' open':''}><summary>Total des bonus de l’arbre (${rows.length} lignes)</summary>${table(rows,'Bonus cumulé')}</details>`;
+  $('pd').ontoggle=e=>pdo=e.target.open;draw()}
+let pdo=false,V=null,hov=null;const cv=$('cv'),ctx=cv.getContext('2d');
+const onMap=n=>!n.a&&n.t!=='quest';
+function fit(){if(!T||!S.a||!S.b)return;const P=[...S.a.nodes,...S.b.nodes].map(i=>T.get(i)).filter(n=>n&&onMap(n));if(!P.length)return;const xs=P.map(n=>n.x),ys=P.map(n=>n.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),w=cv.clientWidth,h=cv.clientHeight;V={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.min((w-60)/(x1-x0+600),(h-110)/(y1-y0+600))}}
+function draw(){if(!T||!S.a||!S.b||!cv.clientWidth)return;if(!V)fit();if(!V)return;const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+  ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,w,h);const px=x=>(x-V.x)*V.z+w/2,py=y=>(y-V.y)*V.z+h/2,A=S.a.nodes,B=S.b.nodes,col=(a,b)=>a&&b?'#f3e9e4':a?'#ff8a5c':b?'#66cfe0':null;
+  const L={};for(const n of T.values()){if(!onMap(n))continue;for(const c of n.c){const m=T.get(c);if(!m||!onMap(m)||Math.hypot(m.x-n.x,m.y-n.y)>3500)continue;const s=n.t==='start',t=m.t==='start',k=col((A.has(n.i)||s)&&(A.has(c)||t),(B.has(n.i)||s)&&(B.has(c)||t))||'#3b2f33';(L[k]??=[]).push(n,m)}}
+  for(const k of['#3b2f33','#f3e9e4','#ff8a5c','#66cfe0']){if(!L[k])continue;ctx.beginPath();for(let i=0;i<L[k].length;i+=2){const n=L[k][i],m=L[k][i+1];ctx.moveTo(px(n.x),py(n.y));ctx.lineTo(px(m.x),py(m.y))}ctx.strokeStyle=k;ctx.lineWidth=k==='#3b2f33'?1:Math.max(2,26*V.z);ctx.stroke()}
+  for(const n of T.values()){if(!onMap(n))continue;const x=px(n.x),y=py(n.y);if(x<-20||y<-20||x>w+20||y>h+20)continue;const k=col(A.has(n.i),B.has(n.i)),R=Math.max(k?2.6:1,({key:88,not:62,jewel:62,start:90}[n.t]||36)*V.z*(k?1.15:1));ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fillStyle=k||(n.t==='small'||n.t==='attr'?'#4a3c40':'#66545a');ctx.fill();if(n===hov){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}}}
+const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function tip(e){if(!T||!V)return;const[x,y]=at(e),X=(x-cv.clientWidth/2)/V.z+V.x,Y=(y-cv.clientHeight/2)/V.z+V.y;let b=null,d=Math.max(90,12/V.z);for(const n of T.values()){if(!onMap(n))continue;const q=Math.hypot(n.x-X,n.y-Y);if(q<d){d=q;b=n}}if(b!==hov){hov=b;draw()}const t=$('tip');if(!b){t.hidden=true;return}const ia=S.a.nodes.has(b.i),ib=S.b.nodes.has(b.i),f=info(b.i,ib&&!ia?S.b:S.a);t.innerHTML=`<b>${esc(f.name)}</b><br>${f.s.map(esc).join('<br>')}<br><b class="${ia&&!ib?'ca':ib&&!ia?'cb':''}">${ia&&ib?'Pris par les deux':ia?'Pris par A':ib?'Pris par B':'Non pris'}</b>`;t.hidden=false;t.style.left=Math.max(8,Math.min(x+16,cv.clientWidth-t.offsetWidth-8))+'px';t.style.top=Math.max(8,Math.min(y+16,cv.clientHeight-t.offsetHeight-8))+'px'}
+function zoom(f,x=cv.clientWidth/2,y=cv.clientHeight/2){if(!V)return;const z=Math.min(.6,Math.max(.008,V.z*f)),k=1/V.z-1/z;V.x+=(x-cv.clientWidth/2)*k;V.y+=(y-cv.clientHeight/2)*k;V.z=z;draw()}
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};cv.onpointerup=cv.onpointercancel=e=>{drag=null;cv.style.cursor='';tip(e)};
+cv.onpointermove=e=>{if(drag&&V){V.x-=(e.clientX-drag[0])/V.z;V.y-=(e.clientY-drag[1])/V.z;drag=[e.clientX,e.clientY];$('tip').hidden=true;draw()}else tip(e)};cv.onpointerleave=()=>{hov=null;$('tip').hidden=true;draw()};
+cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&document.activeElement!==cv)return;e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,...at(e))},{passive:false});
+$('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('zf').onclick=()=>{fit();draw()};
+const ro=new ResizeObserver(draw);ro.observe(cv);
+
+/* ---------- onglets ---------- */
+const TABS=['stats','stuff','mods','passifs','gemmes'];
+function tab(first){let h=location.hash.slice(1);if(!TABS.includes(h))h=first&&TABS.includes(LS.get('tab'))?LS.get('tab'):'stats';LS.set('tab',h);
+  TABS.forEach(t=>$('t-'+t).hidden=t!==h);document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw()}
+addEventListener('hashchange',()=>tab());tab(true);
+
+/* ---------- rendu ---------- */
+let last='';
+function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b)}
+$('only').checked=S.only;$('only').onchange=e=>{S.only=e.target.checked;LS.set('only',S.only);render()};
+async function start(d){const c=d?.a||d?.b?d:LS.get('cur');slot('a');slot('b');
+  if(c?.a||c?.b){for(const k of['a','b'])if(c[k])await load(k,c[k].code,c[k].name,c[k].ex)}else await example().catch(()=>{});
+  try{T=new Map((await(await fetch('tree.json')).json()).map(n=>[n.i,n]));render()}catch{$('psum').textContent='L’arbre n’a pas pu se charger. Recharge la page.'}
+  try{const dk=await window.claude?.use?.('desktop');if(dk?.install&&await dk.install.state()==='available'){$('inst').hidden=false;$('inst').onclick=()=>dk.install.request().catch(()=>{})}}catch{}}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+window.__t={parse,decode,S,load};
+}
+</script></body></html>

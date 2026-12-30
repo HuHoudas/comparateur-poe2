@@ -1,0 +1,1 @@
+clang-18 --target=wasm32 -O3 -flto -ffreestanding -nostdlib -mbulk-memory -msign-ext -mnontrapping-fptoint -DLUA_COMPAT_ALL -Iinc -w -Wl,--no-entry -Wl,--export-table -Wl,--export=__stack_pointer -Wl,-z,stack-size=4194304 -Wl,--initial-memory=33554432 -Wl,--max-memory=2147483648 -Wl,--lto-O3 -o lua.wasm *.c 2>&1 | grep -E "error|undefined" | head -40; ls -la lua.wasm

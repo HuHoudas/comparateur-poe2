@@ -1,0 +1,50 @@
+{
+ "version": 2026123101,
+ "lanceur": 1,
+ "fichiers": {
+  "index.html": {
+   "sha256": "5934a6635b6d6b1b9294fe64cc3c57d2baf88bb773b4670fecc8a89c858c02fe",
+   "taille": 36008
+  },
+  "icons.json": {
+   "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",
+   "taille": 32
+  },
+  "engine.js": {
+   "sha256": "4dc4d0279f74b4419241b5d227b6f682b465fb703b3872a224d097ed04836d85",
+   "taille": 108682
+  },
+  "example.json": {
+   "sha256": "50981cd4fd8433620fe919eaf44147ca26bf905be2d193ead96fe24252015f42",
+   "taille": 3849
+  },
+  "tree.json": {
+   "sha256": "5a465e75a24f4444af45d563717f752e517a847e3400dd299c573623ff831e97",
+   "taille": 178144
+  },
+  "mods.json": {
+   "sha256": "c38b797aa5521096865ab7e0c89818562116c0a6acc657b8bce5f0cfcf9afd8b",
+   "taille": 33762
+  },
+  "dict.json": {
+   "sha256": "9f81df14c87c20ab48093a8b4b0ebad6968f6641cc1df29a44a1d8e6cfda1b74",
+   "taille": 47204
+  },
+  "pob0.json": {
+   "sha256": "a27e3370cd08b7cce2ca1dbd1b5806709681db07494eaaeccfd88a56fb047a68",
+   "taille": 1632392
+  },
+  "pob1.json": {
+   "sha256": "e1b2880451c23080d47c71a3c37f16312e1f64be245c58bbb245fafe753a2757",
+   "taille": 1757352
+  },
+  "pob2.json": {
+   "sha256": "b1d5400a8f0e1a800595e3d0f0cc8d67a9ef6b37d05033349141e0e634a19f23",
+   "taille": 1591084
+  },
+  "licences.txt": {
+   "sha256": "f07bafb3ecf446ac49450a5bd2faa87bdab2b30f67c896a7403d987d6dff9b75",
+   "taille": 1071
+  }
+ }
+}
