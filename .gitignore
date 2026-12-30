@@ -1,2 +1,6 @@
 __pycache__/
 *.exe
+
+# les dossiers d'images restent vides dans le dépôt
+/images/*/*
+!/images/*/.gitkeep

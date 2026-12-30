@@ -19,4 +19,4 @@ Un dossier par classe et par ascendance. L'exe prend l'image du dossier qui corr
 | Warrior | Titan, Warbringer, Smith of Kitava |
 | Witch | Infernalist, Blood Mage, Lich, Abyssal Lich |
 
-**Ici, dans le dépôt** : tout le monde voit et reçoit les images. **Sur ton PC** : mets-les dans le dossier `images` à côté de l'exe, elles restent chez toi et passent en premier.
+**Les dossiers de ce dépôt restent vides.** Mets tes images dans le dossier `images` à côté de l'exe, sur ton PC : elles n'en sortent pas. Merci de ne rien ajouter ici.

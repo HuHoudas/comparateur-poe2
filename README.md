@@ -17,7 +17,7 @@ Tes builds restent sur ton PC.
 
 ## Images de fond
 
-Mets une image dans `images/<ascendance>` à côté de l'exe, par exemple `images/Shaman` : elle s'affiche pour chaque build de cette ascendance et reste sur ton PC. Le dossier [images](images) de ce dépôt marche pareil, mais pour tout le monde.
+Mets une image dans `images/<ascendance>` à côté de l'exe, par exemple `images/Shaman` : elle s'affiche pour chaque build de cette ascendance et reste sur ton PC. Les dossiers sont livrés vides : à chacun d'y mettre ses images.
 
 ## Mises à jour
 
