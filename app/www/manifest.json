@@ -1,10 +1,10 @@
 {
- "version": 2026123103,
+ "version": 2026123104,
  "lanceur": 1,
  "fichiers": {
   "index.html": {
-   "sha256": "dceba30b21701dff603f09d38da14644bea25b9e8808b50874fd2e48d4048a34",
-   "taille": 40800
+   "sha256": "0d6bdd447c7c0a5ad3e2ff7978fed23ebe9c3b463e0d029fb1cdad60cef2f794",
+   "taille": 41701
   },
   "icons.json": {
    "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",
