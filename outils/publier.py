@@ -26,4 +26,4 @@ for k,v in F.items():
     z=gzip.compress(v,9,mtime=0);open(W+k+'.gz','wb').write(z);m[k]={'sha256':hashlib.sha256(z).hexdigest(),'taille':len(z)}
 if old.get('fichiers')==m: print('Rien de nouveau, version',old['version']);sys.exit()
 n=int(datetime.date.today().strftime('%Y%m%d'))*100+1
-json.dump({'version':max(n,old.get('version',0)+1),'lanceur':1,'fichiers':m},open(W+'manifest.json','w'),indent=1);print(open(W+'manifest.json').read()[:60])
+json.dump({'version':max(n,old.get('version',0)+1),'lanceur':2,'fichiers':m},open(W+'manifest.json','w'),indent=1);print(open(W+'manifest.json').read()[:60])

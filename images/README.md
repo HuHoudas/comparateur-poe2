@@ -2,7 +2,7 @@
 
 Un dossier par classe et par ascendance. L'exe prend l'image du dossier qui correspond au build importé.
 
-- Une seule image par dossier : JPG, PNG ou WebP, 15 Mo maximum, n'importe quel nom. S'il y en a plusieurs, la première par ordre alphabétique est prise.
+- JPG, PNG ou WebP, 15 Mo maximum, n'importe quel nom. S'il y en a plusieurs, la plus récente est prise.
 - Si le dossier de l'ascendance est vide, l'exe essaie celui de la classe, puis garde le dessin.
 - Une image en largeur, avec le perso plutôt à droite, rend le mieux.
 

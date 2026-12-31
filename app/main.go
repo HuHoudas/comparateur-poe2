@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -32,7 +34,7 @@ const addr = "127.0.0.1:47821"
 // remplaçable à la compilation pour les tests
 var source = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/app/www/"
 
-const lanceur = 1 // augmenter seulement si la page a besoin d'un nouvel exe
+const lanceur = 2 // augmenter seulement si la page a besoin d'un nouvel exe
 
 type manifeste struct {
 	Version  int64 `json:"version"`
@@ -107,32 +109,104 @@ func prend(c *http.Client, n string, max int64) ([]byte, error) {
 	return b, err
 }
 
-// images de fond : dossier « images/<ascendance> » à côté de l'exe, uniquement sur ce PC
+// Images de fond. Elles vivent dans un dossier permanent, séparé de l'exe et de la page :
+// ni une mise à jour ni un nouveau téléchargement n'y touche.
 var (
 	nomOK = regexp.MustCompile(`^[A-Za-z]+( [A-Za-z]+)*$`)
 	exts  = map[string]string{".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+	noms  = strings.Split("Druid,Oracle,Shaman,Duelist,Master at Arms,Knight,Huntress,Amazon,Spirit Walker,Ritualist,Mercenary,Tactician,Witchhunter,Gemling Legionnaire,Monk,Martial Artist,Invoker,Acolyte of Chayula,Ranger,Deadeye,Pathfinder,Shadow,Assassin,Infiltrator,Sorceress,Stormweaver,Chronomancer,Disciple of Varashta,Warrior,Titan,Warbringer,Smith of Kitava,Witch,Infernalist,Blood Mage,Lich,Abyssal Lich", ",")
 )
 
 const maxImage = 15_000_000
 
-func fond(nom string) ([]byte, string) {
-	if !nomOK.MatchString(nom) {
-		return nil, ""
+func images() string { return filepath.Join(dossier(), "images") }
+
+// images d'un dossier, la plus récente d'abord
+func liste(d string) (n []string) {
+	l, _ := os.ReadDir(d)
+	quand := map[string]time.Time{}
+	for _, f := range l {
+		if i, e := f.Info(); e == nil && i.Mode().IsRegular() && i.Size() <= maxImage && exts[strings.ToLower(filepath.Ext(f.Name()))] != "" {
+			n = append(n, f.Name())
+			quand[f.Name()] = i.ModTime()
+		}
 	}
-	if x, err := os.Executable(); err == nil {
-		d := filepath.Join(filepath.Dir(x), "images", nom)
-		l, _ := os.ReadDir(d)
-		for _, f := range l {
-			t := exts[strings.ToLower(filepath.Ext(f.Name()))]
-			if i, e := f.Info(); t == "" || e != nil || !i.Mode().IsRegular() || i.Size() > maxImage {
+	sort.SliceStable(n, func(a, b int) bool { return quand[n[a]].After(quand[n[b]]) })
+	return
+}
+
+// range dans le dossier permanent les images posées à côté de l'exe ; l'original n'est retiré qu'une fois la copie relue
+func ranger() {
+	for _, n := range noms {
+		os.MkdirAll(filepath.Join(images(), n), 0o755)
+	}
+	x, err := os.Executable()
+	if err != nil {
+		return
+	}
+	for _, n := range noms {
+		de := filepath.Join(filepath.Dir(x), "images", n)
+		for _, f := range liste(de) {
+			src, dst := filepath.Join(de, f), filepath.Join(images(), n, f)
+			b, err := os.ReadFile(src)
+			if err != nil {
 				continue
 			}
-			if b, e := os.ReadFile(filepath.Join(d, f.Name())); e == nil {
-				return b, t
+			if v, err := os.ReadFile(dst); err == nil && !bytes.Equal(v, b) { // même nom, autre image
+				dst = filepath.Join(images(), n, time.Now().Format("20060102-150405.000-")+f)
+			}
+			if os.WriteFile(dst, b, 0o644) != nil {
+				continue
+			}
+			if v, err := os.ReadFile(dst); err == nil && bytes.Equal(v, b) {
+				if i, err := os.Stat(src); err == nil {
+					os.Chtimes(dst, i.ModTime(), i.ModTime())
+				}
+				os.Remove(src)
 			}
 		}
 	}
-	return nil, ""
+}
+
+func fonds(w http.ResponseWriter, r *http.Request, p string) {
+	nom, f, un := strings.Cut(p, "/")
+	if !nomOK.MatchString(nom) || len(nom) > 40 {
+		http.NotFound(w, r)
+		return
+	}
+	d := filepath.Join(images(), nom)
+	h := w.Header()
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	switch {
+	case r.Method == "POST" && !un:
+		b, err := io.ReadAll(io.LimitReader(r.Body, maxImage+1))
+		e := map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}[http.DetectContentType(b)]
+		if err != nil || len(b) > maxImage || e == "" {
+			http.Error(w, "image refusée", http.StatusBadRequest)
+			return
+		}
+		n := "image-" + strings.Replace(time.Now().Format("20060102-150405.000"), ".", "-", 1) + e
+		if os.MkdirAll(d, 0o755) != nil || os.WriteFile(filepath.Join(d, n), b, 0o644) != nil {
+			http.Error(w, "écriture impossible", http.StatusInternalServerError)
+			return
+		}
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"nom": n})
+	case !un:
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string][]string{"fichiers": liste(d)})
+	default:
+		for _, n := range liste(d) { // seulement un fichier réellement présent dans le dossier
+			if n == f {
+				if b, err := os.ReadFile(filepath.Join(d, n)); err == nil {
+					h.Set("Content-Type", exts[strings.ToLower(filepath.Ext(n))])
+					w.Write(b)
+					return
+				}
+			}
+		}
+		http.NotFound(w, r)
+	}
 }
 
 func annonce(q string) { quoi = q; close(info) }
@@ -187,7 +261,9 @@ var open, seen int32
 var types = map[string]string{".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
 
 func handle(w http.ResponseWriter, r *http.Request) {
-	if r.Host != addr || (r.Method != "GET" && r.Method != "HEAD") {
+	// écrire ou ouvrir un dossier : seulement depuis notre propre page
+	ecrit := r.Method == "POST" && r.Header.Get("Origin") == "http://"+addr && r.Header.Get("X-Comparateur") == "1"
+	if r.Host != addr || (r.Method != "GET" && r.Method != "HEAD" && !ecrit) {
 		http.Error(w, "refus", http.StatusForbidden)
 		return
 	}
@@ -223,14 +299,13 @@ func handle(w http.ResponseWriter, r *http.Request) {
 	}
 	p := strings.TrimPrefix(r.URL.Path, "/")
 	if n, ok := strings.CutPrefix(p, "fonds/"); ok {
-		b, t := fond(n)
-		if b == nil {
-			http.NotFound(w, r)
-			return
+		fonds(w, r, n)
+		return
+	}
+	if ecrit {
+		if p == "ouvrir" && runtime.GOOS == "windows" {
+			exec.Command("explorer.exe", images()).Start()
 		}
-		h.Set("Content-Type", t)
-		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		w.Write(b)
 		return
 	}
 	if p == "" {
@@ -290,6 +365,7 @@ func main() {
 	if m, p, e := charge(func(n string) ([]byte, error) { return os.ReadFile(filepath.Join(dossier(), "maj", n)) }); e == nil && m.Version > mf.Version && m.Lanceur <= lanceur {
 		mf, pages = m, p
 	}
+	ranger()
 	go http.Serve(l, http.HandlerFunc(handle))
 	go majour()
 	window("http://" + addr + "/")

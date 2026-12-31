@@ -17,7 +17,9 @@ Tes builds restent sur ton PC.
 
 ## Images de fond
 
-Mets une image dans `images/<ascendance>` à côté de l'exe, par exemple `images/Shaman` : elle s'affiche pour chaque build de cette ascendance et reste sur ton PC. Les dossiers sont livrés vides : à chacun d'y mettre ses images.
+Clique sur « Mettre mon image » et colle ou choisis une image : elle est rangée dans le dossier de l'ascendance du build et s'affiche pour tous ses builds. Tu peux aussi déposer des images dans `images/<ascendance>` à côté de l'exe, il les range au lancement.
+
+Elles sont gardées dans `%LOCALAPPDATA%\\ComparateurPoE2\\images`. Les mises à jour et les nouveaux téléchargements n'y touchent pas, et rien n'est envoyé. Les dossiers de ce dépôt restent vides.
 
 ## Mises à jour
 
