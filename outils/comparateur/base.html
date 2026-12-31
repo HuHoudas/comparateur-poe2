@@ -50,7 +50,7 @@ main section{padding-block:32px 48px;min-height:70vh}.sub{margin:6px 0 22px;max-
 @media(max-width:700px){.st{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:2px 8px}.st .l{grid-column:1/-1;grid-row:1}.st .v{font-size:17px}}
 </style>
 <div id="res" hidden>
-<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#builder">Builder</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
+<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#builder">Builder</a><a href="#perso">Créer un perso</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
 <main class="w">
 <section id="t-stats"><div id="verdict"></div><div id="vnote" class="note mut"></div><div id="statbox"></div></section>
 <style>
@@ -110,6 +110,20 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 @media(max-width:1150px){.bcs,.bcs.n3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.bcs,.bcs.n2,.bcs.n3{grid-template-columns:minmax(0,1fr)}.br{min-height:0}}
 </style>
 <section id="t-builder"><h2>Builder</h2><p class="sub">Compare jusqu’à 4 sorts avec les supports que tu veux, sur le stuff et les passifs d’un de tes builds. Seuls les supports qui vont sur le sort sont proposés.</p><div id="bw"></div><dialog id="bd" aria-labelledby="bh"><div class="bhd"><div><h2 id="bh"></h2><button data-x>Fermer</button></div><input type="search" id="bq" aria-label="Chercher"><div id="bf"></div><p id="bn" class="mut" role="status"></p></div><div id="bx"></div></dialog><dialog id="bo" aria-labelledby="boh"><div class="bhd"><div><h2 id="boh"></h2><button data-x>Fermer</button></div></div><div id="bob"></div></dialog><dialog id="bna" aria-labelledby="bnh"><div class="bhd"><div><h2 id="bnh">Nouvel onglet</h2><button data-x>Fermer</button></div></div><div class="bnb"><label><input type="checkbox" id="bnr"> Reprendre les sorts et supports de l’onglet ouvert</label><h3>Un build déjà importé</h3><div id="bnl"></div><h3>Un autre perso</h3><p class="mut">Sur poe.ninja, clique « Copy PoB code » sur la page du perso, puis colle ici.</p><textarea id="bnc" rows="3" aria-label="Code PoB"></textarea><input id="bnn" maxlength="40" placeholder="Nom de l’onglet (facultatif)" aria-label="Nom de l’onglet"><p id="bne" class="err" role="alert" hidden></p><div class="row"><button class="go" data-bng>Ajouter</button></div></div></dialog><dialog id="bl" aria-labelledby="blh"><div class="bhd"><div><h2 id="blh"></h2><button data-x>Fermer</button></div></div><div id="blb"></div></dialog><details id="t-catalogue"><summary><span>Voir toutes les gemmes</span></summary><div class="cgw"><p class="sub">Tout le jeu, version 1.0. Les supports sont classés par niveau de gemme brute, de I à V, puis Lineage et Kalguuran.</p><div id="cf"><div class="row" id="ck"></div><input type="search" id="cq" placeholder="Chercher un nom, un effet ou un tag (en anglais)" aria-label="Chercher une gemme"><div class="row" id="cr"></div><div class="row" id="cc"></div></div><p id="cn" class="mut" role="status"></p><div id="cx"></div></div></details></section>
+<style>
+#t-perso{margin-inline:calc(50% - 50vw);padding-inline:clamp(16px,2.2vw,44px)}#ptabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pg{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}.ps{display:grid;gap:20px;min-width:0}#pform,#pvar{display:grid;gap:10px}#pform label,#pvar label{display:grid;gap:3px;font-size:15px;color:var(--mut)}#pform input:not([type=range]),#pform select,#pvar select,#psq{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 10px;width:100%;font-size:17px}.pl{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:12px;align-items:center}.pl input[type=range]{width:100%;accent-color:#ff8a5c;min-height:44px}
+#ppt{background:var(--pan);padding:16px;display:grid;gap:6px}#ppt .big{gap:10px 26px}#ppt strong{font-size:44px}#ppt .big span{font-size:15px}.pdet{font-size:15px}.pdet button{min-height:34px;padding:2px 10px;font-size:15px;border-color:var(--line)}#t-perso .err{background:#ff6b7e1f;color:#ffb3bd;border:1px solid #ff6b7e80;margin:0}.pwarn{color:#f0c869;font-weight:700}.pwarn:empty{display:none}
+#pasc{display:grid;gap:6px}#pasc[hidden]{display:none}.pcw{position:relative;background:#120d0f}.pcw canvas{display:block;width:100%;touch-action:none}#pca{height:300px}#pcv{height:max(560px,calc(100vh - 190px));cursor:grab}#ptip,#ptia{position:absolute;pointer-events:none;background:#0b0607f2;border:1px solid var(--line);border-radius:4px;padding:10px 12px;max-width:320px;font-size:16px;line-height:1.3;z-index:2}.ph{color:#f0c869}
+.pbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:10px}#pfo:empty{display:none}.pbar #psq{flex:1 1 100%;width:auto;min-width:0}#pat{display:flex;gap:6px}#pat button{border-color:var(--line)}#pat button[aria-pressed=true]{background:#ffffff1f;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}.pbar button:disabled{opacity:.45;cursor:default}
+.pzz{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.pzz button{background:#1a1416e6;min-width:44px}.pbt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:22px}#ptot{list-style:none;margin:8px 0 0;padding:0;columns:2;column-gap:26px;font-size:16px}#ptot li{break-inside:avoid;padding:2px 0;line-height:1.3}.pgo{display:grid;gap:8px}.pgo button{width:100%;background:#ffffff0d;border-color:var(--line)}#pcd{width:100%;background:var(--pan);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:900px){.pg,.pbt{grid-template-columns:minmax(0,1fr)}#ptot{columns:1}#pcv{height:70vh;min-height:380px}}
+</style>
+<section id="t-perso"><h2>Créer un perso</h2><p class="sub">Choisis une classe, une ascendance et un niveau, puis place tes points sur l’arbre.</p><p id="pmsg0" class="mut"></p><div id="ptabs" role="tablist" aria-label="Tes persos"></div>
+<div class="pg"><div class="ps"><div id="pform"></div><div id="ppt"></div><div id="pasc"><h3 id="pasn"></h3><div class="pcw"><canvas id="pca" aria-label="Arbre d’ascendance"></canvas><div id="ptia" hidden></div></div></div><div id="pvar"></div><div class="pgo"><h3>Utiliser ce perso</h3><button data-pgo="bld">Ouvrir dans le Builder</button><button data-pgo="a">Mettre à gauche en haut de page</button><button data-pgo="b">Mettre à droite en haut de page</button><button data-pgo="copy">Copier le code Path of Building</button><p id="pact" class="mut" role="status"></p><textarea id="pcd" rows="3" readonly hidden aria-label="Code Path of Building"></textarea></div></div>
+<div><div class="pbar"><input type="search" id="psq" placeholder="Chercher dans l’arbre (en anglais) : fire damage, life…" aria-label="Chercher dans l’arbre"><span id="pfo" class="mut" role="status"></span><span class="mut">Attributs pris en</span><div id="pat" role="group" aria-label="Attribut des petits passifs"></div><button id="pundo">Annuler</button><button id="prst">Tout retirer</button></div>
+<div class="pcw"><canvas id="pcv" aria-label="Arbre de passifs"></canvas><div id="ptip" hidden></div><div class="pzz"><button id="pzo" aria-label="Dézoomer">−</button><button id="pzi" aria-label="Zoomer">+</button><button id="pzf">Mon arbre</button><button id="pza">Tout voir</button></div></div>
+<div class="pbt"><div id="pst"></div><div><h3>Total des passifs</h3><ul id="ptot"></ul></div></div></div></div></section>
 <style>
 #cf{display:grid;gap:12px;margin-bottom:8px}#cf input[type=search]{width:100%;min-height:48px;background:var(--pan);border:1px solid var(--mut);border-radius:4px;padding:0 14px;font-size:17px}#cf select{background:var(--pan);border:1px solid var(--mut);border-radius:4px;min-height:44px;padding:0 10px;max-width:100%}
 #cf .row{gap:8px}#cf button{border-color:var(--line)}#cf button[aria-pressed=true]{background:#ffffff1f;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}#cf button small{font-size:14px;opacity:.75;margin-left:5px}#ck button{font:400 19px/1.1 Marcellus,serif}
@@ -413,6 +427,7 @@ $('cf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.da
 $('cf').onchange=e=>{if(e.target.id==='ct'){C.t=e.target.value;catalogue();$('ct').focus({preventScroll:true})}};let cqt;$('cq').oninput=e=>{clearTimeout(cqt);cqt=setTimeout(()=>{C.q=e.target.value;catalogue()},120)};
 
 /*BUILDER*/
+/*PERSO*/
 /* ---------- passifs ---------- */
 function info(id,b){const n=T.get(id);if(!n)return null;let name=n.n,s=n.s;const v=n.v?.[b?.vars[id]];if(v)[name,s]=v;const w=n.w?.[b?.asc]||n.w?.[b?.cls];if(w)[name,s]=w;if(n.t==='attr'&&b?.attr[id]){name=b.attr[id];s=['+5 to '+name]}return{name,s,t:n.t,a:n.a}}
 function passives(a,b){
@@ -444,11 +459,11 @@ $('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('zf').onclick=()
 const ro=new ResizeObserver(draw);ro.observe(cv);
 
 /* ---------- onglets ---------- */
-const TABS=['stats','stuff','mods','passifs','gemmes','builder'];
+const TABS=['stats','stuff','mods','passifs','gemmes','builder','perso'];
 // l'ancien onglet « Toutes les gemmes » est maintenant en bas du Builder
 function tab(first){let h=location.hash.slice(1);const cg=h==='catalogue';if(cg)h='builder';if(!TABS.includes(h))h=first&&TABS.includes(LS.get('tab'))?LS.get('tab'):'stats';LS.set('tab',h);
   TABS.forEach(t=>$('t-'+t).hidden=t!==h);document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw();if(h==='builder')builder();if(cg){$('t-catalogue').open=true;$('t-catalogue').scrollIntoView()}}
+  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw();if(h==='builder')builder();if(h==='perso')perso();if(cg){$('t-catalogue').open=true;$('t-catalogue').scrollIntoView()}}
 $('t-catalogue').ontoggle=()=>{if($('t-catalogue').open)catalogue()};
 addEventListener('hashchange',()=>tab());tab(true);
 
@@ -475,13 +490,13 @@ if(EX()){let v=Date.now();const w=()=>{if(document.hidden||SET.busy||Date.now()-
 
 /* ---------- rendu ---------- */
 let last='';
-function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b);if($('t-catalogue').open)catalogue();if(!$('t-builder').hidden)builder()}
+function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b);if($('t-catalogue').open)catalogue();if(!$('t-builder').hidden)builder();if(!$('t-perso').hidden)perso()}
 $('only').checked=S.only;$('only').onchange=e=>{S.only=e.target.checked;LS.set('only',S.only);render()};
 async function start(d){const c=d?.a||d?.b?d:LS.get('cur');slot('a');slot('b');
   if(c?.me==='b')RL={a:'autre',b:'moi'};if(c?.a||c?.b){for(const k of['a','b'])if(c[k])await load(k,c[k].code,c[k].name,c[k].ex)}else await example().catch(()=>{});
   try{T=new Map((await(await fetch('tree.json')).json()).map(n=>[n.i,n]));render()}catch{$('psum').textContent='L’arbre n’a pas pu se charger. Recharge la page.'}
   try{const dk=await window.claude?.use?.('desktop');if(dk?.install&&await dk.install.state()==='available'){$('inst').hidden=false;$('inst').onclick=()=>dk.install.request().catch(()=>{})}}catch{}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-window.__t={parse,decode,S,load};
+window.__t={parse,decode,S,load,TV:()=>TV,T:()=>T,P:()=>({pclick,pcur,pset,pxml,call,pcount,CLS,engine})};
 }
 </script></body></html>

@@ -17,6 +17,12 @@ for k,n in N.items():
         else:
             w={c:[q.get('name',n['name']),q.get('stats',n['stats'])] for c,q in op.items()}; d['w']=w; opt.update(op.keys())
     if n.get('classesStart'): d['cs']=n['classesStart']
+    # règles de placement : u=nœuds requis, ua=ascendance requise, mc/mo=choix unique, mv=variante, fr=gratuit, ow=set d'arme seulement, vr=variante requise
+    u=n.get('unlockConstraint')
+    if u: d['u']=u['nodes']; d.update({'ua':u['ascendancy']} if u.get('ascendancy') else {})
+    for q,z in(('isMultipleChoice','mc'),('isMultipleChoiceOption','mo'),('isMultipleChoiceVariant','mv'),('isFreeAllocate','fr'),('isOnlyWeaponSet','ow')):
+        if n.get(q): d[z]=1
+    if n.get('variantRequirement'): d['vr']=[n['variantRequirement']['nodeId'],n['variantRequirement'].get('effectId',0)]
     rows.append(d)
 print(opt,collections.Counter(d['t'] for d in rows))
 open('tree.json','w').write('[\n'+',\n'.join(json.dumps(d,separators=(',',':'),ensure_ascii=False) for d in rows)+'\n]')
