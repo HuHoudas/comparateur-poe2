@@ -1,5 +1,5 @@
 {
- "version": 2026123111,
+ "version": 2026123112,
  "lanceur": 2,
  "exe": {
   "version": 4,
@@ -7,16 +7,16 @@
  },
  "fichiers": {
   "index.html": {
-   "sha256": "0bb1d98ee81502fa80c88227f3a607c03f283bb5f15bca57b369cb609e0cd11d",
-   "taille": 47176
+   "sha256": "ca323274bc5390a6409c876d9f3a144452c97eeeaa656a7a43f2c13152f8ef15",
+   "taille": 54133
   },
   "icons.json": {
    "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",
    "taille": 32
   },
   "engine.js": {
-   "sha256": "4dc4d0279f74b4419241b5d227b6f682b465fb703b3872a224d097ed04836d85",
-   "taille": 108682
+   "sha256": "fe4924dd57582e9325e095126d400f1b43d5fd6f8b3bed47af1c8eb8abbe930d",
+   "taille": 109471
   },
   "example.json": {
    "sha256": "50981cd4fd8433620fe919eaf44147ca26bf905be2d193ead96fe24252015f42",
@@ -35,8 +35,8 @@
    "taille": 47204
   },
   "gemmes.json": {
-   "sha256": "cdd747a3ce288a50190afd2977bf764bdf4defe9b03e5a26b8945b9ae08d6ea7",
-   "taille": 133115
+   "sha256": "7421b181500981f2442f0480737079168e8796c274aab04fbaf071c65270134a",
+   "taille": 184854
   },
   "pob0.json": {
    "sha256": "a27e3370cd08b7cce2ca1dbd1b5806709681db07494eaaeccfd88a56fb047a68",
