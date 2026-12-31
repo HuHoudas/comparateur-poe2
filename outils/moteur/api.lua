@@ -14,8 +14,26 @@ function __calc(xml,skill,which)
   local o,r=build.calcsTab.mainOutput,{} local ms=build.calcsTab.mainEnv and build.calcsTab.mainEnv.player.mainSkill local mg=L[build.mainSocketGroup]
   for k,v in pairs(o) do if type(v)=='number' then if v~=v then v=0 elseif v==math.huge then v=1e300 elseif v==-math.huge then v=-1e300 end r[k]=v end end
   local t,u={},{} for k,v in pairs(r) do t[#t+1]=q(tostring(k))..':'..string.format('%.17g',v) end for _,n in ipairs(list) do u[#u+1]=q(n) end
+  if (r.CombinedDPS or 0)==0 and type(o.Minion)=='table' and type(o.Minion.CombinedDPS)=='number' and o.Minion.CombinedDPS==o.Minion.CombinedDPS then r.CombinedDPS=o.Minion.CombinedDPS end
   collectgarbage()
   return '{"out":{'..table.concat(t,',')..'},"skills":['..table.concat(u,',')..'],"found":'..tostring(not skill or found~=nil)..',"main":'..q(ms and ms.activeEffect.grantedEffect.name or '')..',"n":'..(mg and #mg.gemList or 0)..'}'
+end
+-- DPS de chaque compétence active du build, en ne le chargeant qu'une fois (mêmes règles de choix que __calc)
+function __ctop(xml,main,which)
+  loadBuildFromXML(xml,'calc')
+  if __mainObject__.promptMsg then local m=__mainObject__.promptMsg __mainObject__.promptMsg=nil error(tostring(m)) end
+  local L=build.skillsTab.socketGroupList local at,ord={},{}
+  for i,g in ipairs(L) do for j,a in ipairs(g.displaySkillList or {}) do local e=a.activeEffect.grantedEffect
+    if e and e.name and not a.disableReason then local ok=not (which and e.name==main) or #g.gemList==which
+      if not at[e.name] then at[e.name]={i,j,ok} ord[#ord+1]=e.name elseif ok and not at[e.name][3] then at[e.name]={i,j,ok} end end end end
+  local P={}
+  for _,n in ipairs(ord) do local f=at[n] local g=L[f[1]]
+    if build.mainSocketGroup~=f[1] or (g.mainActiveSkill or 1)~=f[2] then build.mainSocketGroup=f[1] g.mainActiveSkill=f[2] build.buildFlag=true runCallback('OnFrame') end
+    -- le plus grand des trois totaux : même règle que dps() dans la page (sorts canalisés ou à charge)
+    local o=build.calcsTab.mainOutput local v=o.CombinedDPS or 0 if v==0 and type(o.Minion)=='table' then v=o.Minion.CombinedDPS or 0 end if v~=v then v=0 end
+    for _,k in ipairs{'TotalDotDPS','TotalDPS'} do local w=o[k] if type(w)=='number' and w==w and w>v then v=w end end
+    if v>0 then P[#P+1]='['..q(n)..','..string.format('%.10g',math.min(v,1e300))..']' end end
+  collectgarbage() return '['..table.concat(P,',')..']'
 end
 -- builder : mesure chaque partie de la compétence principale du XML
 function __bcalc(xml)
