@@ -320,6 +320,8 @@ $('t-craft').addEventListener('input',e=>{const i=e.target.id,v=e.target.value;i
 $('t-craft').addEventListener('change',e=>{const i=e.target.id,v=e.target.value,num=(a,b)=>Math.min(b,Math.max(a,Math.round(+v)||a));if(e.target.dataset.cv){chist.cv='';ckeep();citem();return ctools()}if(i==='ckp'){ckp=e.target.checked;return}if(i==='cty'){cty=v;return clist()}if(i==='cmt'){ctg=v;return ctools()}if(i==='ctk'){ctry.k=v;return ctools()}if(i==='ctsk'){cs[ctry.k].sk=v;return ctools()}{const D=e.target.dataset,x=cst.find(q=>q.id===(D.son||D.snm||D.ssl));if(x){if(D.snm){x.nm=v.trim()||cnm(x.it);x.it.nm=x.it.r==='U'?'':x.nm}else{if(D.ssl)x.s=v;if(D.son){x.on=e.target.checked?1:0;if(x.on){const p=cst.filter(q=>q!==x&&q.on).map(q=>q.s),f=slotsOf(x.it,S[tk()]).find(s=>!p.includes(s));if(p.includes(x.s)&&f)x.s=f}}if(x.on)cst.forEach(q=>{if(q!==x&&q.on&&q.s===x.s)q.on=0})}skeep();return ctools()}}
   if(i==='cqi')cdo('',x=>{x.q=num(0,+e.target.max);return`Qualité ${x.q} %`});if(i==='cci')cdo('',x=>{x.ct=+v;if(x.ct>=0&&!x.q)x.q=20;if(x.ct<0)x.q=0;return x.ct<0?'Catalyst enlevé':`Catalyst ${CATA[x.ct][0]}`});if(i==='cil')cdo('',x=>{x.il=num(1,86);return`Niveau d’objet ${x.il}`});if(i==='cvr')cdo('',x=>{x.im=bim(CB(x),+v);return'Compétence changée'});if(i==='cks')cdo('',x=>{x.k=+v;x.rn=x.rn.slice(0,x.k);return`${x.k} socket${x.k>1?'s':''}`})});
 craft.load=loadK;
+// rune, soul core, idol… : null si inconnu ou pas encore chargé
+craft.rtype=n=>K?K.RT[n]||(K.R[n]?'Rune':null):null;
 // chiffres d'un objet (dégâts, défenses, flasque…) à partir de son texte PoB
 craft.stat=raw=>{if(!K)return null;try{const it=build(itext(raw));return it&&cstats(it)}catch{return null}};
 craft.isay=()=>isay('');craft.imp=()=>({fromcoe,itext,build,fit,solve});

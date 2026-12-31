@@ -71,4 +71,12 @@ sq=lambda t:re.sub(r"[^a-zà-ÿ-]","",t.lower())
 RK.update({'~'+sq(n[10:]):n for n in R if n.startswith('Legacy of ')})
 print('runes sans nom connu',[n for n in RK.values() if n not in R],'oubliées',[n for n in R if n not in RK.values()])
 RK={k:v for k,v in RK.items() if v in R}
-s=json.dumps({'B':B,'RK':RK,'M':M,'E':E,'L':EM,'R':R,'U':U},ensure_ascii=False,separators=(',',':'));open('/home/claude/cmp/craft.json','w').write(s);import gzip;print(len(M),len(s),len(gzip.compress(s.encode())))
+# type de chaque objet à socketer (tout ce qui n'est pas une rune)
+RT={};n=None
+for l in open('/home/claude/eng/src/Data/ModRunes.lua',encoding='utf-8'):
+    m=re.match(r'\t\["(.+)"\] = \{',l)
+    if m:n=m[1]
+    m=re.match(r'\t+type = "(\w+)"',l)
+    if m and m[1]!='Rune' and n in R:RT[n]=re.sub(r'(?<=[a-z])(?=[A-Z])',' ',m[1])
+print('types',len(RT),sorted(set(RT.values())))
+s=json.dumps({'B':B,'RK':RK,'RT':RT,'M':M,'E':E,'L':EM,'R':R,'U':U},ensure_ascii=False,separators=(',',':'));open('/home/claude/cmp/craft.json','w').write(s);import gzip;print(len(M),len(s),len(gzip.compress(s.encode())))
