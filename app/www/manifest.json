@@ -1,10 +1,14 @@
 {
- "version": 2026123108,
+ "version": 2026123109,
  "lanceur": 2,
+ "exe": {
+  "version": 3,
+  "sha256": "de5b2f019349f42862cfcb3c149156145ebcdfcd17b0baf7eb372abcc684b725"
+ },
  "fichiers": {
   "index.html": {
-   "sha256": "543012ed7a7e4494d78094f171b4fd9b4bed392717f2d36f68c9c1ba3671f11c",
-   "taille": 42736
+   "sha256": "3f668eda17d794bcbe8868dbcf317e8f1a79eee767181883834f79f0b90ad089",
+   "taille": 44610
   },
   "icons.json": {
    "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",

@@ -16,6 +16,7 @@ button:hover,.bt:hover{background:#ffffff14}:focus-visible{outline:3px solid #ff
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
+header{position:relative;z-index:14}.hl{display:flex;align-items:center;gap:14px;position:relative}#cog{width:48px;height:48px;padding:0;display:grid;place-items:center;flex:none;border-color:var(--line)}#set{position:absolute;left:0;top:calc(100% + 8px);width:min(420px,calc(100vw - 40px));background:var(--pan);border:1px solid var(--mut);border-radius:4px;box-shadow:0 14px 40px #000c;padding:18px;display:grid;gap:12px}#set h2{font-size:24px}#set .go{background:var(--ink);color:var(--bg);font-weight:700}
 header .w{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:18px}h1{font-size:32px}
 .duo{overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .slot{padding:26px max(20px,calc((100vw - 1240px)/2 + 20px));min-height:280px;display:grid;gap:12px;align-content:center}
@@ -33,7 +34,7 @@ header .w{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-c
 #swap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--bg);border:0;border-radius:50%;width:56px;height:56px;padding:0;z-index:2}
 @media(max-width:700px){.duo{grid-template-columns:minmax(0,1fr)}.slot{min-height:0}#sa,#sb{padding:22px 20px 34px}#sb{padding-top:40px}h1{font-size:27px}}
 </style>
-<header><div class="w"><h1>Comparateur de builds PoE 2</h1><div class="row"><button id="inst" hidden>Installer sur le PC</button><button id="ex">Voir l’exemple</button></div></div></header>
+<header><div class="w"><div class="hl"><button id="cog" aria-label="Paramètres" title="Paramètres" aria-expanded="false" aria-controls="set"><svg width="26" height="26" viewBox="-.5 .5 25 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600zM10 2h4l.6 2.700 1.900.8 2.400-1.500 2.800 2.800-1.500 2.400.8 1.900 2.700.6v4l-2.700.6-.8 1.900 1.500 2.400-2.800 2.800-2.400-1.500-1.900.8L14 23h-4l-.6-2.700-1.900-.8-2.400 1.500-2.800-2.800 1.500-2.400-.8-1.900L.300 13.300v-2.600L3 10l.8-1.900-1.500-2.400 2.800-2.800 2.400 1.500 1.900-.8z"/></svg></button><div id="set" hidden role="dialog" aria-label="Paramètres"></div><h1>Comparateur de builds PoE 2</h1></div><div class="row"><button id="inst" hidden>Installer sur le PC</button><button id="ex">Voir l’exemple</button></div></div></header>
 <div class="duo" style="position:relative"><section class="slot" id="sa" aria-label="Build A"></section><button id="swap" title="Inverser A et B" aria-label="Inverser A et B"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h17l-5-5M22 17H5l5 5"/></svg></button><section class="slot" id="sb" aria-label="Build B"></section><input type="file" id="bgf" accept="image/*" hidden></div>
 <style>
 nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
@@ -399,6 +400,24 @@ function tab(first){let h=location.hash.slice(1);if(!TABS.includes(h))h=first&&T
   TABS.forEach(t=>$('t-'+t).hidden=t!==h);document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw()}
 addEventListener('hashchange',()=>tab());tab(true);
+
+/* ---------- paramètres et mises à jour ---------- */
+const SET={open:false,st:null,msg:'',btn:'',busy:false},vn=v=>String(v).replace(/^(\d{4})(\d\d)(\d\d)(\d\d)$/,(_,a,m,d,n)=>`${d}/${m}/${a}, n° ${+n}`),post=p=>fetch('/'+p,{method:'POST',headers:XH}).then(q=>{if(!q.ok)throw Error();return q.json()});
+const REPO='https://github.com/HuHoudas/comparateur-poe2';
+function setUI(){const el=$('set'),t=SET.st;el.hidden=!SET.open;$('cog').setAttribute('aria-expanded',SET.open);if(!SET.open)return;
+  el.innerHTML='<h2>Paramètres</h2>'+(!EX()?'<p>Tu utilises la page en ligne : elle est toujours à jour, il suffit de la recharger.</p><button data-u="reload">Recharger la page</button>':t===null?'<p class="mut">…</p>':!t.exe?`<p>Cette version de l’app ne sait pas encore se mettre à jour elle-même. Télécharge la dernière une fois, ensuite tout se fera ici.</p><p><a href="${REPO}/raw/main/telecharger/ComparateurPoE2.zip" target="_blank" rel="noopener"><b>Télécharger la dernière version</b></a></p>`:`<p>Version du ${esc(vn(t.page))}<br><span class="mut">App version ${t.exe}</span></p><button class="go" data-u="check" ${SET.busy?'disabled':''}>Vérifier les mises à jour</button><button data-u="dir">Ouvrir le dossier des images</button>`)+`<p role="status" ${SET.msg?'':'hidden'}>${esc(SET.msg)}</p>${SET.busy?'<progress></progress>':''}${SET.btn==='exe'?'<button class="go" data-u="exe">Mettre à jour maintenant</button>':SET.btn==='reload'?'<button class="go" data-u="reload">Recharger</button>':''}`}
+async function setExe(){SET.busy=true;SET.btn='';SET.msg='Téléchargement de la nouvelle version…';setUI();const say=(m,b='')=>{SET.busy=false;SET.msg=m;SET.btn=b;setUI()};
+  let q;try{q=await post('maj-exe')}catch{return say('La mise à jour n’a pas pu se faire. Vérifie ta connexion et réessaie.','exe')}
+  if(q.erreur)return say(`La mise à jour n’a pas pu se faire (${q.erreur}). Si l’app est dans un dossier protégé, déplace-la, par exemple dans Documents.`,'exe');
+  SET.msg='Redémarrage de l’app…';setUI();const old=SET.st?.exe||0;for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,500));try{const e=await(await fetch('/etat',{cache:'no-store'})).json();if(e.exe>old)return location.reload()}catch{}}
+  say('La nouvelle version est installée. Ferme cette fenêtre puis relance l’app.')}
+async function openSet(){SET.open=true;setUI();if(EX()){try{const q=await fetch('/etat',{cache:'no-store'});SET.st=q.ok?await q.json():{}}catch{SET.st={}}if(SET.st.exeDispo>SET.st.exe&&!SET.busy){SET.msg='Une nouvelle version de l’app est disponible.';SET.btn='exe'}setUI()}}
+window.__maj=()=>openSet().then(setExe);
+$('cog').onclick=()=>{if(SET.open){SET.open=false;setUI()}else openSet()};
+$('set').onclick=async e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(!u)return;if(u==='reload')return location.reload();if(u==='exe')return setExe();if(u==='dir')return void post('ouvrir').catch(()=>{});
+  SET.busy=true;SET.msg='Recherche en cours…';SET.btn='';setUI();let r='horsligne';try{r=(await post('verifier')).etat}catch{}SET.busy=false;
+  [SET.msg,SET.btn]={ajour:['Tu as la dernière version.',''],page:['Nouvelle version téléchargée. Tes builds et tes images sont gardés.','reload'],exe:['Une nouvelle version de l’app est disponible. Tes builds et tes images sont gardés.','exe'],horsligne:['Impossible de joindre le serveur de mises à jour. Vérifie ta connexion.',''],erreur:['Le téléchargement a échoué. Réessaie dans quelques minutes.','']}[r]||['Réponse inattendue. Réessaie.',''];setUI()};
+addEventListener('pointerdown',e=>{if(SET.open&&!SET.busy&&!e.target.closest?.('#set,#cog')){SET.open=false;setUI()}});addEventListener('keydown',e=>{if(e.key==='Escape'&&SET.open&&!SET.busy){SET.open=false;setUI();$('cog').focus()}});
 
 /* ---------- rendu ---------- */
 let last='';

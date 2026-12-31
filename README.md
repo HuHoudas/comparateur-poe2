@@ -23,12 +23,13 @@ Elles sont gardées dans `%LOCALAPPDATA%\ComparateurPoE2\images`. Les mises à j
 
 ## Mises à jour
 
-À chaque lancement, l'app cherche une nouvelle version dans ce dépôt et la télécharge. Sans internet, elle garde la dernière version connue. Seules la page et les données sont remplacées, jamais l'exe.
+La page et ses données se mettent à jour toutes seules au lancement. Pour vérifier à la main, clique sur l'engrenage en haut à gauche, puis « Vérifier les mises à jour ». Si l'app elle-même a une nouvelle version, elle te propose de la remplacer : rien à retélécharger ici. Tes builds et tes images sont gardés.
 
 ## Pour modifier
 
 - `app/` : le programme Windows (Go) et la page compressée dans `app/www`.
 - `outils/publier.py` : prépare une mise à jour à partir du dossier de la page.
+- `outils/construire.py` : reconstruit l'exe et le zip.
 - `outils/moteur`, `outils/catalysts`, `outils/comparateur` : scripts qui fabriquent la page et le moteur. Les chemins y sont ceux de la machine d'origine.
 
 ## Crédits

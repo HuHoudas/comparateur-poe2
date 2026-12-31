@@ -1,8 +1,9 @@
 // Comparateur de builds PoE 2 : sert la page sur ce PC uniquement et l'ouvre dans une fenêtre.
-// Les mises à jour ne remplacent que la page et ses données, jamais cet exécutable.
+// La page et ses données se mettent à jour seules. L'exécutable n'est remplacé que si l'utilisateur clique.
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"embed"
@@ -32,13 +33,20 @@ var www embed.FS
 const addr = "127.0.0.1:47821"
 
 // remplaçable à la compilation pour les tests
-var source = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/app/www/"
-
-const lanceur = 2 // augmenter seulement si la page a besoin d'un nouvel exe
+var (
+	source  = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/app/www/"
+	paquet  = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/telecharger/ComparateurPoE2.zip"
+	numero  = "3" // version de l'exe, à augmenter quand ce programme change
+	lanceur = 0
+)
 
 type manifeste struct {
-	Version  int64 `json:"version"`
-	Lanceur  int   `json:"lanceur"`
+	Version int64 `json:"version"`
+	Lanceur int   `json:"lanceur"` // version minimale de l'exe pour cette page
+	Exe     struct {
+		Version int    `json:"version"`
+		Sha256  string `json:"sha256"`
+	} `json:"exe"`
 	Fichiers map[string]struct {
 		Sha256 string `json:"sha256"`
 		Taille int64  `json:"taille"`
@@ -46,11 +54,12 @@ type manifeste struct {
 }
 
 var (
-	mu    sync.RWMutex
-	pages map[string][]byte // fichiers compressés servis à la page
-	mf    manifeste
-	info  = make(chan struct{}) // fermé quand il y a quelque chose à annoncer
-	quoi  string
+	mu     sync.RWMutex
+	pages  map[string][]byte // fichiers compressés servis à la page
+	mf     manifeste
+	info   = make(chan struct{}) // fermé puis remplacé à chaque nouveauté
+	exeN   int                   // version de l'exe disponible sur le dépôt
+	unSeul sync.Mutex            // une seule vérification à la fois
 )
 
 func dossier() string {
@@ -93,8 +102,8 @@ func charge(lire func(string) ([]byte, error)) (m manifeste, p map[string][]byte
 	return
 }
 
-func prend(c *http.Client, n string, max int64) ([]byte, error) {
-	r, err := c.Get(source + n)
+func lireURL(c *http.Client, u string, max int64) ([]byte, error) {
+	r, err := c.Get(u)
 	if err != nil {
 		return nil, err
 	}
@@ -209,23 +218,42 @@ func fonds(w http.ResponseWriter, r *http.Request, p string) {
 	}
 }
 
-func annonce(q string) { quoi = q; close(info) }
+func annonce() {
+	mu.Lock()
+	close(info)
+	info = make(chan struct{})
+	mu.Unlock()
+}
 
-// cherche une version plus récente ; à la moindre erreur, on garde la version actuelle
-func majour() {
-	c := &http.Client{Timeout: 3 * time.Minute}
-	brut, err := prend(c, "manifest.json", 100_000)
+func entete() (brut []byte, t manifeste, err error) {
+	c := &http.Client{Timeout: 20 * time.Second}
+	if brut, err = lireURL(c, source+"manifest.json?t="+strconv.FormatInt(time.Now().Unix(), 10), 100_000); err == nil {
+		err = json.Unmarshal(brut, &t)
+	}
+	return
+}
+
+// cherche une version plus récente ; à la moindre erreur, on garde la version actuelle.
+// Renvoie "ajour", "page", "exe", "horsligne" ou "erreur".
+func majour() string {
+	unSeul.Lock()
+	defer unSeul.Unlock()
+	brut, tete, err := entete()
 	if err != nil {
-		return
+		return "horsligne"
 	}
-	var tete manifeste
-	if json.Unmarshal(brut, &tete) != nil || tete.Version <= mf.Version {
-		return
+	mu.Lock()
+	exeN = tete.Exe.Version
+	mu.Unlock()
+	neuf := exeN > lanceur
+	if tete.Version <= mf.Version || tete.Lanceur > lanceur {
+		if neuf {
+			annonce()
+			return "exe"
+		}
+		return "ajour"
 	}
-	if tete.Lanceur > lanceur {
-		annonce("lanceur")
-		return
-	}
+	c := &http.Client{Timeout: 3 * time.Minute}
 	m, p, err := charge(func(n string) ([]byte, error) {
 		if n == "manifest.json" {
 			return brut, nil
@@ -234,10 +262,10 @@ func majour() {
 		if v := pages[k]; v != nil && bon(v, tete.Fichiers[k].Sha256) {
 			return v, nil // inchangé
 		}
-		return prend(c, n, 30_000_000)
+		return lireURL(c, source+n+"?v="+tete.Fichiers[k].Sha256[:8], 30_000_000)
 	})
 	if err != nil {
-		return
+		return "erreur"
 	}
 	mu.Lock()
 	pages, mf = p, m
@@ -254,8 +282,78 @@ func majour() {
 			os.WriteFile(filepath.Join(d, "manifest.json"), brut, 0o644)
 		}
 	}
-	annonce("maj")
+	annonce()
+	if neuf {
+		return "exe"
+	}
+	return "page"
 }
+
+// remplace l'exe, à la demande de l'utilisateur. L'ancien est gardé jusqu'au prochain lancement réussi.
+func majExe() (string, error) {
+	unSeul.Lock()
+	defer unSeul.Unlock()
+	_, t, err := entete()
+	if err != nil {
+		return "", err
+	}
+	if t.Exe.Version <= lanceur {
+		return "", errors.New("déjà à jour")
+	}
+	b, err := lireURL(&http.Client{Timeout: 5 * time.Minute}, paquet+"?v="+strconv.Itoa(t.Exe.Version), 60_000_000)
+	if err != nil {
+		return "", err
+	}
+	if !bon(b, t.Exe.Sha256) {
+		return "", errors.New("téléchargement abîmé")
+	}
+	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		return "", err
+	}
+	f, err := z.Open("ComparateurPoE2.exe")
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	prog, err := io.ReadAll(io.LimitReader(f, 120_000_000))
+	if err != nil {
+		return "", err
+	}
+	x, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if v, err := filepath.EvalSymlinks(x); err == nil {
+		x = v
+	}
+	if err = os.WriteFile(x+".neuf", prog, 0o755); err != nil {
+		return "", err
+	}
+	os.Remove(x + ".ancien")
+	if err = os.Rename(x, x+".ancien"); err != nil { // Windows permet de renommer un exe en marche, pas de l'écraser
+		os.Remove(x + ".neuf")
+		return "", err
+	}
+	if err = os.Rename(x+".neuf", x); err != nil {
+		os.Rename(x+".ancien", x)
+		return "", err
+	}
+	return x, nil
+}
+
+func relance(x string) {
+	time.Sleep(400 * time.Millisecond) // laisse partir la réponse à la page
+	ecoute.Close()
+	if exec.Command(x, "-relance").Start() != nil {
+		os.Rename(x, x+".neuf")
+		os.Rename(x+".ancien", x)
+		exec.Command(x, "-relance").Start()
+	}
+	os.Exit(0)
+}
+
+var ecoute net.Listener
 
 var open, seen int32
 var types = map[string]string{".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
@@ -279,20 +377,24 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		}
 		atomic.AddInt32(&open, 1)
 		atomic.StoreInt32(&seen, 1)
-		select {
-		case <-r.Context().Done():
-		case <-info:
-			// n'annoncer qu'aux pages ouvertes avant la mise à jour
+		for {
 			mu.RLock()
-			v := strconv.FormatInt(mf.Version, 10)
+			ch, v, e := info, strconv.FormatInt(mf.Version, 10), exeN
 			mu.RUnlock()
-			if k, err := r.Cookie("version"); quoi == "lanceur" || err != nil || k.Value != v {
-				io.WriteString(w, "event: "+quoi+"\ndata: 1\n\n")
-				if f, ok := w.(http.Flusher); ok {
-					f.Flush()
-				}
+			if e > lanceur {
+				io.WriteString(w, "event: exe\ndata: 1\n\n")
+			} else if k, err := r.Cookie("version"); err != nil || k.Value != v { // page ouverte avant la mise à jour
+				io.WriteString(w, "event: maj\ndata: 1\n\n")
 			}
-			<-r.Context().Done()
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+			select {
+			case <-ch:
+				continue
+			case <-r.Context().Done():
+			}
+			break
 		}
 		atomic.AddInt32(&open, -1)
 		return
@@ -302,10 +404,33 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		fonds(w, r, n)
 		return
 	}
+	if p == "etat" {
+		mu.RLock()
+		defer mu.RUnlock()
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"page": mf.Version, "exe": lanceur, "exeDispo": exeN})
+		return
+	}
 	if ecrit {
-		if p == "ouvrir" && runtime.GOOS == "windows" {
-			exec.Command("explorer.exe", images()).Start()
+		h.Set("Content-Type", "application/json")
+		rep := map[string]any{}
+		switch p {
+		case "ouvrir":
+			if runtime.GOOS == "windows" {
+				exec.Command("explorer.exe", images()).Start()
+			}
+		case "verifier":
+			rep["etat"] = majour()
+		case "maj-exe":
+			x, err := majExe()
+			if err != nil {
+				rep["erreur"] = err.Error()
+			} else {
+				rep["ok"] = true
+				defer func() { go relance(x) }()
+			}
 		}
+		json.NewEncoder(w).Encode(rep)
 		return
 	}
 	if p == "" {
@@ -353,7 +478,13 @@ func window(adr string) {
 }
 
 func main() {
+	lanceur, _ = strconv.Atoi(numero)
+	apres := len(os.Args) > 1 && os.Args[1] == "-relance" // la fenêtre est déjà ouverte
 	l, err := net.Listen("tcp", addr)
+	for n := 0; apres && err != nil && n < 50; n++ {
+		time.Sleep(200 * time.Millisecond)
+		l, err = net.Listen("tcp", addr)
+	}
 	if err != nil { // déjà lancé : on rouvre seulement la fenêtre
 		window("http://" + addr + "/")
 		return
@@ -365,10 +496,19 @@ func main() {
 	if m, p, e := charge(func(n string) ([]byte, error) { return os.ReadFile(filepath.Join(dossier(), "maj", n)) }); e == nil && m.Version > mf.Version && m.Lanceur <= lanceur {
 		mf, pages = m, p
 	}
+	ecoute = l
+	if x, err := os.Executable(); err == nil {
+		go func() {
+			time.Sleep(3 * time.Second)
+			os.Remove(x + ".ancien")
+		}()
+	}
 	ranger()
 	go http.Serve(l, http.HandlerFunc(handle))
 	go majour()
-	window("http://" + addr + "/")
+	if !apres {
+		window("http://" + addr + "/")
+	}
 	// arrêt 30 s après la fermeture de la fenêtre, ou au bout de 5 min si elle ne s'ouvre jamais
 	for idle := 0; ; {
 		time.Sleep(10 * time.Second)

@@ -1,0 +1,8 @@
+Mets une image (JPG, PNG ou WebP) dans le dossier de ton ascendance, puis lance l'exe.
+
+Au lancement, l'exe la déplace dans son dossier permanent :
+%LOCALAPPDATA%\ComparateurPoE2\images
+Elle y reste même si tu mets à jour ou si tu retélécharges l'exe.
+
+Le plus simple est de passer par le bouton « Mettre mon image » dans l'app : l'image est rangée toute seule.
+Tes images restent sur ton PC.
