@@ -37,7 +37,7 @@ sec='''<style>
 <section id="t-catalysts" hidden>'''+html+'</section>\n'
 i=s.index('</main></div>'); s=s[:i]+sec+s[i:]
 s=r(s,'Crafting</a></div>','Crafting</a><a href="#catalysts">Catalysts</a></div>')
-s=r(s,"const TABS=['stats','stuff','mods','passifs','gemmes','builder','perso','craft'];","const TABS=['stats','stuff','mods','passifs','gemmes','builder','perso','craft','catalysts'];let cat=null;\n"+r'''
+s=r(s,"const TABS=['stats','stuff','passifs','gemmes','builder','perso','craft'];","const TABS=['stats','stuff','passifs','gemmes','builder','perso','craft','catalysts'];let cat=null;\n"+r'''
 // bagues, amulettes et joyaux des deux builds, analysables sans screen
 const CQ={Flesh:'life',Neural:'mana',Carapace:'defences',"Uul-Netol's":'physical',"Xoph's":'fire',"Tul's":'cold',"Esh's":'lightning',"Chayula's":'chaos',Reaver:'attack',Sibilant:'caster',Skittering:'speed',Adaptive:'attribute',Necrotic:'minion'};
 const kind=s=>/^Ring/.test(s)?'ring':s==='Amulet'?'amulet':/^Jewel/.test(s)?'jewel':null;
@@ -46,8 +46,8 @@ const cataSlots=k=>Object.keys(S[k].items).filter(kind).sort((a,b)=>['ring','amu
 function fromBuilds(){if(!S.a||!S.b)return;$('fromb').innerHTML=['a','b'].map(k=>{const L=cataSlots(k);return`<div><h3 class="c${k}">${esc(S[k].name)}${tg(k)}</h3><div>${L.map(s=>`<button data-fk="${k}" data-fs="${esc(s)}"><small>${esc(lab(s))}</small><b class="R-${esc(S[k].items[s].rar)}">${esc(S[k].items[s].name)}</b></button>`).join('')||'<span class="mut">Aucune bague, amulette ni joyau.</span>'}${L.length>1?`<button class="all" data-fk="${k}">Tout analyser</button>`:''}</div></div>`}).join('')}
 $('fromb').onclick=async e=>{const d=e.target.closest('button')?.dataset;if(!d)return;const f=await(cat??=cataTab());await f((d.fs?[d.fs]:cataSlots(d.fk)).map(s=>toCat(d.fk,s)));$('k-st').scrollIntoView({block:'start',behavior:'smooth'})};
 ''')
-s=r(s,"if(h==='builder')builder();if(h==='perso')perso();if(h==='craft')craft(1);if(cg)","if(h==='builder')builder();if(h==='perso')perso();if(h==='craft')craft(1);if(h==='catalysts')cat??=cataTab();$('only').parentElement.style.visibility=h==='stats'||h==='mods'||h==='gemmes'||h==='passifs'?'':'hidden';if(cg)")
-s=r(s,"stats(a,b);gear(a,b);tryon();","stats(a,b);gear(a,b);tryon();fromBuilds();")
+s=r(s,"if(h==='builder')builder();if(h==='perso')perso();if(h==='craft')craft(1);if(cg)","if(h==='builder')builder();if(h==='perso')perso();if(h==='craft')craft(1);if(h==='catalysts')cat??=cataTab();$('only').parentElement.style.visibility=h==='stats'||h==='gemmes'||h==='passifs'?'':'hidden';if(cg)")
+s=r(s,"stats(a,b);tryon();","stats(a,b);tryon();fromBuilds();")
 s=r(s,"/* ---------- rendu ---------- */",js+"\n\n/* ---------- rendu ---------- */")
 s=r(s,'arbre de passifs superposé.','arbre de passifs superposé, plus un onglet Catalysts pour bagues, amulettes et joyaux.')
 s=r(s,'/*ART*/',open('art.js').read())

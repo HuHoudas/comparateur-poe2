@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Comparateur de builds PoE 2</title>
-<meta name="claude:search" content="Outil de comparaison de deux builds Path of Exile 2 importés depuis poe.ninja avec le bouton Copy PoB code. Affiche le stuff des deux persos en cases cliquables pour voir ce que chaque objet apporte et l’essayer sur l’autre. Montre côte à côte les stats, l'équipement mod par mod, les gemmes et l'arbre de passifs superposé. Build comparator, Path of Building diff.">
+<meta name="claude:search" content="Outil de comparaison de deux builds Path of Exile 2 importés depuis poe.ninja avec le bouton Copy PoB code. Affiche le stuff des deux persos en cases cliquables pour voir ce que chaque objet apporte et l’essayer sur l’autre. Montre côte à côte les stats, l'équipement, les gemmes et l'arbre de passifs superposé. Build comparator, Path of Building diff.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Marcellus&display=swap">
 <style>
@@ -56,7 +56,7 @@ main section{padding-block:32px 48px;min-height:70vh}.sub{margin:6px 0 22px;max-
 @media(max-width:700px){.st{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:2px 8px}.st .l{grid-column:1/-1;grid-row:1}.st .v{font-size:17px}}
 </style>
 <div id="res" hidden>
-<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#builder">Builder</a><a href="#perso">Créer un perso</a><a href="#craft">Crafting</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
+<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#builder">Builder</a><a href="#perso">Créer un perso</a><a href="#craft">Crafting</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
 <main class="w">
 <section id="t-stats"><div id="verdict"></div><div id="vnote" class="note mut"></div><div id="statbox"></div></section>
 <style>
@@ -99,7 +99,6 @@ main section{padding-block:32px 48px;min-height:70vh}.sub{margin:6px 0 22px;max-
 <div class="dolls"><div class="doll" id="da"></div><div class="doll" id="db"></div></div>
 <div class="dolls" id="calcs" style="margin-top:22px"></div><div id="sims"></div><dialog id="bag" aria-labelledby="bagt"><button data-bagx class="bagx" aria-label="Fermer" title="Fermer">×</button><div id="bagw"><div class="bgt"><h3 id="bagt"></h3><div id="cimp"><div class="cir"><input id="cit" placeholder="Colle une capture ou un lien Craft of Exile (Ctrl + V)" aria-label="Importer un objet : colle une capture, un lien Craft of Exile ou le texte de l’objet" autocomplete="off"><button id="cib">Choisir une image</button><input type="file" id="cif" accept="image/*" hidden></div><p id="cis" role="status"></p></div></div><div id="bagc"></div><details id="bagd"><summary>Comparer avec l’autre build</summary><div id="insp"></div></details></div></dialog>
 </section>
-<section id="t-mods"><h2>Mod par mod</h2><p class="sub">En couleur : le mod n’existe que d’un côté. En gras : même mod, valeur différente.</p><div id="tot"></div><div id="items"></div></section>
 <style>
 #cvw{position:relative;margin-inline:calc(50% - 50vw);background:#120d0f}#cv{display:block;width:100%;height:min(66vh,620px);cursor:grab;touch-action:none}
 #zz{position:absolute;right:20px;bottom:20px;display:flex;gap:8px}#zz button{background:var(--bg);min-width:44px}
@@ -339,17 +338,6 @@ function card(x,y,c,all){const only=S.only&&!all;if(!x)return`<div class="${c}">
   return`<div class="${c}"><h4 class="R-${esc(x.rar)}">${esc(x.name)}</h4><div class="bs">${esc(x.base)}${x.q?` · ${x.q} % qualité`:''}${x.flags.length?' · '+esc(x.flags.join(', ')):''}</div>${all?Object.entries(x.def).map(([n,v])=>`<div class="m ${!y||!y.def[n]?'u':y.def[n]===v?'':'d'}">${esc(n)} : <b>${v}</b></div>`).join(''):''}${x.mods.map(m=>{let i=pool.findIndex(n=>n.t===m.t);if(i<0)i=pool.findIndex(n=>n.k===m.k);const o=i<0?null:pool.splice(i,1)[0];
     const cl=!o?'u':o.t===m.t?'':'d';if(only&&o&&!cl)return'';const t=esc(m.t),al=all&&m.t.match(/^Allocates (.+)/),pn=al&&passN(al[1]);return`<div class="m ${cl}">${cl==='d'?t.replace(/(&#\d+;)|([+-]?\d+(?:\.\d+)?)/g,(z,e,n)=>e||`<b>${n}</b>`):t}${m.f?`<small>${FL[m.f]}</small>`:''}${pn?`<div class="mut" style="font-size:15px;font-weight:400">${esc(pn)}</div>`:''}</div>`}).join('')}</div>`}
 const TT=[['Vie max',/^\+?# to maximum Life$/],['Mana max',/^\+?# to maximum Mana$/],['Esprit',/^\+?# to Spirit$/],['Résistance feu (%)',/^#% to Fire(?: and \w+)? Resistances?$|^#% to all Elemental Resistances$/],['Résistance froid (%)',/^#% to (?:Fire and )?Cold(?: and \w+)? Resistances?$|^#% to all Elemental Resistances$/],['Résistance foudre (%)',/^#% to (?:\w+ and )?Lightning Resistances?$|^#% to all Elemental Resistances$/],['Résistance chaos (%)',/^#% to (?:\w+ and )?Chaos Resistances?$/],['Force',/^# to (Strength(?: and \w+)?|all Attributes)$/],['Dextérité',/^# to ((?:Strength and )?Dexterity(?: and \w+)?|all Attributes)$/],['Intelligence',/^# to ((?:\w+ and )?Intelligence|all Attributes)$/],['Vitesse de déplacement (%)',/^#% increased Movement Speed$/],['Vitesse d’incantation (%)',/^#% increased Cast Speed$/],['Rareté des objets (%)',/^#% increased Rarity of Items found$/]];
-function table(rows,h){return rows.length?`<table><thead><tr><th>${h}</th><th class="ca">${RN[RL.a]}</th><th class="cb">${RN[RL.b]}</th><th>Écart (${RL.a==='moi'?'à comparer − le mien':'le mien − à comparer'})</th></tr></thead><tbody>${rows.map(([l,x,y])=>`<tr><td>${esc(l)}</td><td>${fmt(x,1)}</td><td>${fmt(y,1)}</td><td class="${x===y?'mut':y>x?'cb':'ca'}"><b>${y>x?'+':''}${fmt(y-x,1).replace('-','−')}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Aucune différence.</p>'}
-function gear(a,b){
-  const sum=(o,r)=>Object.entries(o.items).filter(([k])=>!/Flask|Charm|Swap|Set 3/.test(k)).reduce((s,[,i])=>s+i.mods.reduce((z,m)=>z+(r.test(m.k)?m.v[0]:0),0),0);
-  const rows=TT.map(([l,r])=>[l,sum(a,r),sum(b,r)]).filter(([,x,y])=>(x||y)&&!(S.only&&x===y));
-  $('tot').innerHTML=`<h3 style="margin-bottom:10px">Total apporté par le stuff et les joyaux</h3>${table(rows,'Mod')}<div style="height:34px"></div>`;
-  const R=[];const fixed=Object.keys(SL).filter(k=>!/^Ring/.test(k));
-  const add=(l,x,y)=>{if(!x&&!y)return;const same=x&&y&&x.name===y.name&&JSON.stringify(x.mods)===JSON.stringify(y.mods)&&x.q===y.q;if(same&&S.only)return;R.push(`<article class="it"><h3>${esc(l)}</h3>${same?`<div class="same"><b class="R-${esc(x.rar)}">${esc(x.name)}</b>, identique des deux côtés</div>`:card(x,y,'A')+card(y,x,'B')}</article>`)};
-  const other=[...new Set([...Object.keys(a.items),...Object.keys(b.items)])].filter(k=>!SL[k]&&!/^(Ring|Charm|Jewel) /.test(k));
-  fixed.slice(0,9).forEach(k=>add(SL[k],a.items[k],b.items[k]));pair(a.items,b.items,'Ring ').forEach(([x,y],i)=>add('Anneau '+(i+1),x,y));fixed.slice(9).forEach(k=>add(SL[k],a.items[k],b.items[k]));
-  pair(a.items,b.items,'Charm ').forEach(([x,y],i)=>add('Charme '+(i+1),x,y));pair(a.items,b.items,'Jewel ').forEach(([x,y],i)=>add('Joyau '+(i+1),x,y));other.forEach(k=>add(k,a.items[k],b.items[k]));
-  const wh=`<div class="it who"><h3 class="ca">${esc(S.a.name)}${tg('a')}</h3><h3 class="cb">${esc(S.b.name)}${tg('b')}</h3></div>`;$('items').innerHTML=R.length?wh+R.join(''):''||'<p class="mut">Équipement identique.</p>'}
 
 /* ---------- essai d'objets ---------- */
 // sim[perso][emplacement] = emplacement de l'objet pris à l'autre perso
@@ -586,9 +574,9 @@ $('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('zf').onclick=()
 const ro=new ResizeObserver(draw);ro.observe(cv);
 
 /* ---------- onglets ---------- */
-const TABS=['stats','stuff','mods','passifs','gemmes','builder','perso','craft'];
+const TABS=['stats','stuff','passifs','gemmes','builder','perso','craft'];
 // l'ancien onglet « Toutes les gemmes » est maintenant en bas du Builder
-function tab(first){let h=location.hash.slice(1);const cg=h==='catalogue';if(cg)h='builder';if(!TABS.includes(h))h=first&&TABS.includes(LS.get('tab'))?LS.get('tab'):'stats';LS.set('tab',h);
+function tab(first){let h=location.hash.slice(1);const cg=h==='catalogue';if(cg)h='builder';if(h==='mods')h='stuff';if(!TABS.includes(h))h=first&&TABS.includes(LS.get('tab'))?LS.get('tab'):'stats';LS.set('tab',h);
   TABS.forEach(t=>$('t-'+t).hidden=t!==h);document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw();if(h==='builder')builder();if(h==='perso')perso();if(h==='craft')craft(1);if(cg){$('t-catalogue').open=true;$('t-catalogue').scrollIntoView()}}
 $('t-catalogue').ontoggle=()=>{if($('t-catalogue').open)catalogue()};
@@ -617,7 +605,7 @@ if(EX()){let v=Date.now();const w=()=>{if(document.hidden||SET.busy||Date.now()-
 
 /* ---------- rendu ---------- */
 let last='';
-function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b);if($('t-catalogue').open)catalogue();if(!$('t-builder').hidden)builder();if(!$('t-perso').hidden)perso();if(!$('t-craft').hidden)craft()}
+function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);tryon();gems(a,b);passives(a,b);if($('t-catalogue').open)catalogue();if(!$('t-builder').hidden)builder();if(!$('t-perso').hidden)perso();if(!$('t-craft').hidden)craft()}
 $('only').checked=S.only;$('only').onchange=e=>{S.only=e.target.checked;LS.set('only',S.only);render()};
 async function start(d){const c=d?.a||d?.b?d:LS.get('cur');slot('a');slot('b');
   if(c?.me==='b')RL={a:'autre',b:'moi'};if(c?.a||c?.b){for(const k of['a','b'])if(c[k])await load(k,c[k].code,c[k].name,c[k].ex,c[k].url)}else await example().catch(()=>{});
