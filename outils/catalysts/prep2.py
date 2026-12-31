@@ -1,7 +1,8 @@
 import json,re,collections
 r=json.load(open('raw2.json'));V=re.search(r"VIS=(\[.*?\])",open('prep.py').read())[1];VIS=eval(V)
 nz=lambda s:re.sub(r'\s+',' ',re.sub(r'[+-]?(?:\(-?[\d.]+-+[\d.]+\)|\d+(?:\.\d+)?)','#',s)).strip().lower()
-rank=lambda x:(not x[3],['Jewel','Item','Implicit','Desecrated','Corruption','Exclusive'].index(x[2]))
+# un mod à plusieurs lignes porte les tags de toutes ses lignes : on préfère celui d'une seule ligne
+rank=lambda x:(x[5]>1,not x[3],['Jewel','Item','Implicit','Desecrated','Corruption','Exclusive'].index(x[2]))
 best={}
 for x in sorted(r,key=rank):
     k=nz(x[0])
