@@ -65,6 +65,7 @@ function __btry(lots,eid,ss)
     local o=build.calcsTab.mainOutput local m=o.Minion or {} local r={}
     for _,k in ipairs{'CombinedDPS','TotalDPS','TotalDotDPS','AverageDamage','TotalEHP','Life','EnergyShield','Armour','Evasion','Ward','LifeRegenRecovery','EnergyShieldRegenRecovery','NetLifeRegen','LifeLeechGainRate','EnergyShieldLeechGainRate','LifeOnHitRate','PhysicalMaximumHitTaken','FireMaximumHitTaken','ColdMaximumHitTaken','LightningMaximumHitTaken','ChaosMaximumHitTaken','ManaPerSecondCost'} do local v=o[k] if type(v)=='number' and v==v and v~=0 then if v>1e300 then v=1e300 end r[#r+1]=q(k)..':'..string.format('%.10g',v) end end
     if m.CombinedDPS then r[#r+1]='"mCombinedDPS":'..string.format('%.10g',m.CombinedDPS) end
+    r[#r+1]='"lv":'..string.format('%d',build.calcsTab.mainEnv.player.mainSkill.activeEffect.level or 0)
     R[#R+1]='{'..table.concat(r,',')..'}' end
   collectgarbage() return '['..table.concat(R,',')..']'
 end
