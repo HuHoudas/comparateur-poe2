@@ -50,7 +50,7 @@ main section{padding-block:32px 48px;min-height:70vh}.sub{margin:6px 0 22px;max-
 @media(max-width:700px){.st{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:2px 8px}.st .l{grid-column:1/-1;grid-row:1}.st .v{font-size:17px}}
 </style>
 <div id="res" hidden>
-<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#builder">Builder</a><a href="#perso">Créer un perso</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
+<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#builder">Builder</a><a href="#perso">Créer un perso</a><a href="#craft">Crafting</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
 <main class="w">
 <section id="t-stats"><div id="verdict"></div><div id="vnote" class="note mut"></div><div id="statbox"></div></section>
 <style>
@@ -124,6 +124,21 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <div><div class="pbar"><input type="search" id="psq" placeholder="Chercher dans l’arbre (en anglais) : fire damage, life…" aria-label="Chercher dans l’arbre"><span id="pfo" class="mut" role="status"></span><span class="mut">Attributs pris en</span><div id="pat" role="group" aria-label="Attribut des petits passifs"></div><button id="pundo">Annuler</button><button id="prst">Tout retirer</button></div>
 <div class="pcw"><canvas id="pcv" aria-label="Arbre de passifs"></canvas><div id="ptip" hidden></div><div class="pzz"><button id="pzo" aria-label="Dézoomer">−</button><button id="pzi" aria-label="Zoomer">+</button><button id="pzf">Mon arbre</button><button id="pza">Tout voir</button></div></div>
 <div class="pbt"><div id="pst"></div><div><h3>Total des passifs</h3><ul id="ptot"></ul></div></div></div></div></section>
+<style>
+#t-craft{margin-inline:calc(50% - 50vw);padding-inline:clamp(16px,2.2vw,44px)}#ctabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}#ctabs:empty{display:none}
+.crfg{display:grid;grid-template-columns:290px minmax(0,1fr) 400px;gap:24px;align-items:start}.crfl{display:grid;gap:10px;position:sticky;top:70px}.crfl input,.crfl select,#ctool input:not([type=range]),#ctool select{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 10px;width:100%;font-size:17px}#cseg{display:grid;grid-template-columns:1fr 1fr;gap:6px}#cseg button{border-color:var(--line)}#cseg button[aria-pressed=true],.oms button[aria-pressed=true]{background:#ffffff1f;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#clist{display:grid;gap:4px;max-height:calc(100vh - 290px);min-height:300px;overflow:auto;align-content:start}.cr{display:grid;gap:1px;text-align:left;border-color:transparent;background:#ffffff0a;padding:8px 10px;min-height:44px;width:100%}.cr:hover{background:#ffffff14}.cr.on{border-color:var(--ink)}.cr span{color:var(--mut);font-size:14px}.uq{color:#e08a4a}
+.cit{background:var(--pan);padding:18px;border-top:3px solid #b9b2ae;position:sticky;top:70px;max-height:calc(100vh - 84px);overflow:auto}.cit.rM{border-top-color:#8a9bff}.cit.rR{border-top-color:#f0d860}.cit.rU{border-top-color:#e08a4a}.cit header{display:grid;gap:2px;padding:0;border:0;background:none;position:static}.cit strong{font:400 27px/1.15 var(--disp,Georgia,serif)}.cit.rM strong{color:#a7b4ff}.cit.rR strong{color:#f0d860}.cit.rU strong{color:#e8995f}.cty{font-size:15px;margin:4px 0 8px}.cit h4,.omh,.cml h4{margin:14px 0 6px;font-size:15px;color:var(--mut);font-weight:700}.cit h4 small,.omh small,.cml h4 small{font-weight:400}.gg b{font-size:20px}
+.cm{border-left:3px solid #6f7fd6;background:#ffffff0a;margin-bottom:4px;font-size:16px;line-height:1.35}.cm>span{display:block;padding:7px 10px}.cm>button{display:grid;grid-template-columns:auto 1fr;gap:9px;width:100%;text-align:left;border:0;background:none;padding:7px 10px;min-height:0;font-size:16px;line-height:1.35}.cm>button:hover{background:#ffffff12}.cm i{font-style:normal;color:var(--mut);font-size:13px;padding-top:2px}.cm small{display:block;color:var(--mut);font-size:13px}.cm.on{background:#ffffff14}.cm.fr{border-color:#c9a45c}.cm.ds{border-color:#6fcf7a}.cm.cf{border-color:#7fd3e8}.cm.en,.cm.rn{border-color:#d8c9ff}.cm.im{border-color:#8d8280}.cm.mk{border-color:#ff6b7e}.cm.vide{border-color:#ffffff22;border-left-style:dashed;color:var(--mut);padding:5px 10px;font-size:14px;background:none}.cmd{padding:2px 10px 10px;display:grid;gap:6px;font-size:15px;color:var(--mut)}.cmd p{margin:0}.cmd label{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}.cmd input{accent-color:#ff8a5c;min-height:32px;width:100%}.cmd button,.cact button{border-color:var(--line);font-size:15px;min-height:38px}
+.ccor{color:#ff6b7e;font-weight:700;margin:12px 0 0}.ccor.san{color:#f0d860}.cact{margin-top:16px}.cact button:disabled{opacity:.45}.cdep{font-size:15px;color:var(--mut);margin:0}.cso{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cso span{border:1px dashed var(--line);border-radius:99px;padding:3px 10px;font-size:14px;color:var(--mut)}.cso span.on{border-style:solid;color:var(--ink)}.cso.big button{border-color:var(--line);font-size:15px}.cso.big button:disabled{opacity:.6}
+.cpan{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.cpan button{border-color:transparent;background:#ffffff0d}.cpan button[aria-selected=true]{border-color:var(--ink);background:#ffffff1f}.clast{min-height:50px;margin:0 0 8px;line-height:1.4}.cno{color:#ffb3bd}.cnt{margin:0 0 12px;font-size:16px}.obs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.obt{display:grid;gap:2px;align-content:start;text-align:left;padding:10px 12px;border-color:var(--line);background:#ffffff0d;width:100%}.obt:hover:not(:disabled){background:#ffffff1a;border-color:var(--ink)}.obt span{color:var(--mut);font-size:15px;line-height:1.3}.obt em{font-style:normal;color:#e8b07a;font-size:14px}.obt:disabled{cursor:default}.obt:disabled b,.obt:disabled span{opacity:.5}
+.oms{display:flex;flex-wrap:wrap;gap:6px}.oms button{border-color:var(--line);background:#ffffff0a;text-align:left;font-size:15px;min-height:40px;padding:6px 12px}.oms span{color:var(--mut)}.crv{background:#6fcf7a14;border:1px solid #6fcf7a66;padding:14px;display:grid;gap:8px;margin-bottom:14px}.crv h3{margin:0}
+.cq{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}.cq label,.cq1{display:grid;gap:4px;color:var(--mut);font-size:15px}.cq1{max-width:260px;margin-bottom:12px}.crl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}.cmf{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px}.cml{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.cf1>button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:none;font-size:16px;line-height:1.3;padding:8px 6px}.cf1>button:hover{background:#ffffff0d}.cf1 small{color:var(--mut);white-space:nowrap}.cf1.has>button span{color:#ff8a5c}.ctr{display:grid;gap:3px;padding:6px 0 10px 12px}.ctr button{min-width:0;width:100%;display:flex;gap:8px;text-align:left;font-size:15px;min-height:36px;padding:4px 10px;border-color:transparent;background:#ffffff0d;line-height:1.3;align-items:baseline}.ctr button small{margin-left:auto}.ctr button.on{border-color:var(--ink)}.ctr button:disabled{opacity:.45}.ctw{overflow:auto;margin-top:12px}
+@media(max-width:1250px){.crfg{grid-template-columns:260px minmax(0,1fr)}.crfg>.cit{grid-column:2;grid-row:1;position:static;max-height:none}.crfg>#ctool{grid-column:2;grid-row:2}.crfl{grid-row:1/3}}
+@media(max-width:800px){.crfg{grid-template-columns:minmax(0,1fr)}.crfg>*{grid-column:1!important;grid-row:auto!important}.crfl{position:static}#clist{max-height:280px;min-height:0}#citem{order:1}#ctool{order:2}.cml{grid-template-columns:minmax(0,1fr)}.cmf{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="t-craft"><h2>Crafting</h2><p class="sub">Choisis un objet à gauche, puis crafte-le avec les orbes ou en choisissant les mods.</p><p id="cload" class="mut"></p><div id="ctabs"></div>
+<div class="crfg"><div class="crfl"><div id="cseg" role="group" aria-label="Bases ou uniques"></div><input type="search" id="csq" placeholder="Chercher un objet (en anglais)" aria-label="Chercher un objet"><select id="cty" aria-label="Type d’objet"></select><p id="ccnt" class="mut" role="status" style="margin:0"></p><div id="clist"></div></div><div id="ctool"></div><div id="citem" class="cit"></div></div></section>
 <style>
 #cf{display:grid;gap:12px;margin-bottom:8px}#cf input[type=search]{width:100%;min-height:48px;background:var(--pan);border:1px solid var(--mut);border-radius:4px;padding:0 14px;font-size:17px}#cf select{background:var(--pan);border:1px solid var(--mut);border-radius:4px;min-height:44px;padding:0 10px;max-width:100%}
 #cf .row{gap:8px}#cf button{border-color:var(--line)}#cf button[aria-pressed=true]{background:#ffffff1f;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:700}#cf button small{font-size:14px;opacity:.75;margin-left:5px}#ck button{font:400 19px/1.1 Marcellus,serif}
@@ -428,6 +443,7 @@ $('cf').onchange=e=>{if(e.target.id==='ct'){C.t=e.target.value;catalogue();$('ct
 
 /*BUILDER*/
 /*PERSO*/
+/*CRAFT*/
 /* ---------- passifs ---------- */
 function info(id,b){const n=T.get(id);if(!n)return null;let name=n.n,s=n.s;const v=n.v?.[b?.vars[id]];if(v)[name,s]=v;const w=n.w?.[b?.asc]||n.w?.[b?.cls];if(w)[name,s]=w;if(n.t==='attr'&&b?.attr[id]){name=b.attr[id];s=['+5 to '+name]}return{name,s,t:n.t,a:n.a}}
 function passives(a,b){
@@ -459,11 +475,11 @@ $('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('zf').onclick=()
 const ro=new ResizeObserver(draw);ro.observe(cv);
 
 /* ---------- onglets ---------- */
-const TABS=['stats','stuff','mods','passifs','gemmes','builder','perso'];
+const TABS=['stats','stuff','mods','passifs','gemmes','builder','perso','craft'];
 // l'ancien onglet « Toutes les gemmes » est maintenant en bas du Builder
 function tab(first){let h=location.hash.slice(1);const cg=h==='catalogue';if(cg)h='builder';if(!TABS.includes(h))h=first&&TABS.includes(LS.get('tab'))?LS.get('tab'):'stats';LS.set('tab',h);
   TABS.forEach(t=>$('t-'+t).hidden=t!==h);document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw();if(h==='builder')builder();if(h==='perso')perso();if(cg){$('t-catalogue').open=true;$('t-catalogue').scrollIntoView()}}
+  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw();if(h==='builder')builder();if(h==='perso')perso();if(h==='craft')craft();if(cg){$('t-catalogue').open=true;$('t-catalogue').scrollIntoView()}}
 $('t-catalogue').ontoggle=()=>{if($('t-catalogue').open)catalogue()};
 addEventListener('hashchange',()=>tab());tab(true);
 
@@ -490,13 +506,13 @@ if(EX()){let v=Date.now();const w=()=>{if(document.hidden||SET.busy||Date.now()-
 
 /* ---------- rendu ---------- */
 let last='';
-function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b);if($('t-catalogue').open)catalogue();if(!$('t-builder').hidden)builder();if(!$('t-perso').hidden)perso()}
+function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b);if($('t-catalogue').open)catalogue();if(!$('t-builder').hidden)builder();if(!$('t-perso').hidden)perso();if(!$('t-craft').hidden)craft()}
 $('only').checked=S.only;$('only').onchange=e=>{S.only=e.target.checked;LS.set('only',S.only);render()};
 async function start(d){const c=d?.a||d?.b?d:LS.get('cur');slot('a');slot('b');
   if(c?.me==='b')RL={a:'autre',b:'moi'};if(c?.a||c?.b){for(const k of['a','b'])if(c[k])await load(k,c[k].code,c[k].name,c[k].ex)}else await example().catch(()=>{});
   try{T=new Map((await(await fetch('tree.json')).json()).map(n=>[n.i,n]));render()}catch{$('psum').textContent='L’arbre n’a pas pu se charger. Recharge la page.'}
   try{const dk=await window.claude?.use?.('desktop');if(dk?.install&&await dk.install.state()==='available'){$('inst').hidden=false;$('inst').onclick=()=>dk.install.request().catch(()=>{})}}catch{}}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-window.__t={parse,decode,S,load,TV:()=>TV,T:()=>T,P:()=>({pclick,pcur,pset,pxml,call,pcount,CLS,engine})};
+window.__t={craft:()=>craft.x(),call,ask:x=>call('calc',x),engine,parse,decode,S,load,TV:()=>TV,T:()=>T,P:()=>({pclick,pcur,pset,pxml,call,pcount,CLS,engine})};
 }
 </script></body></html>

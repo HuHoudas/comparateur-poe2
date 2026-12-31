@@ -1,5 +1,5 @@
 {
- "version": 2026123130,
+ "version": 2026123131,
  "lanceur": 2,
  "exe": {
   "version": 4,
@@ -7,8 +7,8 @@
  },
  "fichiers": {
   "index.html": {
-   "sha256": "71095b48ab5e34a8dc13bcbec62f17ffe7e6a3f2320a27cd4dde2a35c20f7c1c",
-   "taille": 76742
+   "sha256": "c7c8ff0ea490a55d77c10a17c7c0023b252eb5e636b0383cb29693c16f8ffaf8",
+   "taille": 96785
   },
   "icons.json": {
    "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",
@@ -37,6 +37,10 @@
   "gemmes.json": {
    "sha256": "f748ef3a6df79fbf3412d9f4212c14c27ddd5a04d0d4a05d20f59c2cec8bf49b",
    "taille": 187067
+  },
+  "craft.json": {
+   "sha256": "178177005b853b5e8bb6826e288d93afe8c0243dc93f1945e8f20688cfeb0a44",
+   "taille": 207727
   },
   "pob0.json": {
    "sha256": "a27e3370cd08b7cce2ca1dbd1b5806709681db07494eaaeccfd88a56fb047a68",
