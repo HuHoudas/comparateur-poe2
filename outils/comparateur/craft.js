@@ -312,4 +312,8 @@ craft.load=loadK;craft.isay=()=>isay('');craft.imp=()=>({fromcoe,itext,build,fit
 // objets craftés qui vont dans un emplacement : le coffre, puis ceux ouverts et pas encore enregistrés
 const bag=s=>{if(!K)return[];const z=s.replace(' Swap',''),f=t=>t.replace(/ \d+$/,''),ok=it=>{const c=cslots(it);return c?c.some(q=>/^(Ring|Charm|Flask) /.test(z)?f(q)===f(z):q===z):/^Jewel /.test(z)};
   return[...cst.map(e=>({id:e.id,nm:e.nm,it:e.it})),...CR.l.filter(x=>(x.m.length||x.u||x.rn.some(Boolean)||x.q)&&!cst.some(e=>same(x,e))).map(x=>({id:'o'+x.id,nm:cnm(x),it:x,ouv:1}))].filter(e=>ok(e.it)).map(({id,nm,it,ouv})=>{const D=cstats(it),x=it.r==='R'?{...it,nm}:it;return{id,nm,ouv,D,n:it._n,base:CB(it).n,rar:{N:'NORMAL',M:'MAGIC',R:'RARE',U:'UNIQUE'}[it.r],raw:craw(x),mods:[...it.en,...it.im,...it.m].filter(m=>m.f!=='unrev'&&m.f!=='mark').flatMap(m=>lines(it,m)).concat(it.cor?['Corrupted']:[])}})};
+// enlève des objets (coffre et onglets ouverts identiques) ; renvoie de quoi les remettre
+craft.rm=ids=>{const A=cst.map((e,i)=>[i,e]).filter(([,e])=>ids.includes(e.id)),cu=cur(),O=CR.l.map((x,i)=>[i,x]).filter(([,x])=>ids.includes('o'+x.id)||A.some(([,e])=>same(x,e))),fin=c=>{const i=CR.l.indexOf(c);CR.i=i<0?Math.max(0,Math.min(CR.i,CR.l.length-1)):i;chist=[];csel=-1;crv=null;cmsg='';skeep();ckeep();if(!$('t-craft').hidden)craft()};
+  cst=cst.filter(e=>!A.some(a=>a[1]===e));CR.l=CR.l.filter(x=>!O.some(o=>o[1]===x));fin(cu);
+  return()=>{const c=O.some(o=>o[1]===cu)?cu:cur();for(const[i,e]of A)cst.splice(i,0,e);for(const[i,x]of O)CR.l.splice(i,0,x);fin(c)}};
 craft.x=()=>({lines,bag,K,CR,ORB,craw,cstats,cnew,cur,pool,climit,mk,ess,bone,reveal,reforge,forge,com,rolls,CB,cslots,sel:i=>{csel=i}});return craft})();
