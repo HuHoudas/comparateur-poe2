@@ -24,8 +24,9 @@ function bxml(B,c,skip){const d=new DOMParser().parseFromString(B.xml,'text/xml'
   let K=null;const gems=e=>[...e.children].filter(x=>x.nodeName==='Gem'),sup=x=>/Support/.test((at(x,'gemId')||'')+(at(x,'skillId')||''));
   for(const e of set.children)if(e.nodeName==='Skill'&&(x=>x&&(at(x,'skillId')?at(x,'skillId')===g.i:at(x,'nameSpec')===g.n))(gems(e).find(x=>!sup(x)))){if(/^Item:/.test(at(e,'source')||''))K??=e;else e.setAttribute('enabled','false')}
   const N=(n,o)=>{const e=d.createElement(n);for(const a in o)e.setAttribute(a,o[a]);return e},G=(x,l,q,o)=>N('Gem',{count:1,enableGlobal1:'true',enableGlobal2:'true',enabled:'true',gemId:x.g,variantId:x.v,level:l,nameSpec:x.n,quality:q,skillId:x.i,...o});
-  // sort donné par un objet : on garde son groupe (et le niveau de l'objet), on ne change que les supports
-  if(K){gems(K).filter(sup).forEach(x=>x.remove());if(BD.max)gems(K)[0].setAttribute('skillStageCount',99);K.setAttribute('enabled','true')}else{K=N('Skill',{enabled:'true',label:'__b',mainActiveSkill:1,mainActiveSkillCalcs:1,set1:'true',set2:'true'});K.appendChild(G(g,c.l,c.q,BD.max?{skillStageCount:99}:{}));set.appendChild(K)}
+  // sort donné par un objet : on garde son groupe ; son niveau se lit dans le texte de l'objet, donc on le change là
+  if(K){const m0=gems(K).find(x=>!sup(x));if(+at(m0,'level')!==c.l){const id=(at(K,'source').match(/^Item:(\d+)/)||[])[1],it=[...d.querySelectorAll('Items > Item')].find(x=>at(x,'id')===id),re=new RegExp('(Grants Skill: )(?:Level \\d+ )?(?='+g.n.replace(/[^\w ]/g,'\\$&')+'\\s*$)','m');for(const n of it?.childNodes||[])if(n.nodeType===3&&re.test(n.data))n.data=n.data.replace(re,`$1Level ${c.l} `);m0.setAttribute('level',c.l)}if(c.q)K.setAttribute('label','__q'+c.q);
+    gems(K).filter(sup).forEach(x=>x.remove());if(BD.max)gems(K)[0].setAttribute('skillStageCount',99);K.setAttribute('enabled','true')}else{K=N('Skill',{enabled:'true',label:'__b',mainActiveSkill:1,mainActiveSkillCalcs:1,set1:'true',set2:'true'});K.appendChild(G(g,c.l,c.q,BD.max?{skillStageCount:99}:{}));set.appendChild(K)}
 okS(c).filter(x=>x!==skip).forEach(x=>K.appendChild(G(gof(x),1,0)));d.querySelector('Build').setAttribute('mainSocketGroup',[...set.children].filter(e=>e.nodeName==='Skill').indexOf(K)+1);return new XMLSerializer().serializeToString(d)}
 const bk1=(c,skip,B=bb())=>JSON.stringify([B.code.length,B.code.slice(-60),BD.max,c.s,c.l,c.q,okS(c).filter(x=>x!==skip).sort()]);
 // total = coups + dégâts continus ; Path of Building affiche parfois le coup moyen à la place, qu'on écarte
@@ -52,13 +53,14 @@ const BR=[['Total',o=>bt(o),0,'',1],['DPS des coups',o=>o.mCombinedDPS?0:o.Total
 function builder(){if(!S.a||!S.b)return;if(!CG){$('bw').innerHTML='<p class="mut">Chargement des gemmes…</p>';loadCG().then(ok=>{if(ok)builder();else $('bw').innerHTML='<p class="err">La liste des gemmes n’a pas pu se charger. Recharge la page.</p>'});return}
   if(!BD){const st=k=>{const m=mine(S[k]);return{k,c:m[0]?[from(m[0]),ncol()]:[ncol(),ncol()]}};BD=mkBD({max:true,cur:RL.b==='moi'?1:0,tabs:[st('a'),st('b')]})}
   bkeep();const tc=BD.tabs[BD.cur];if(!bb()){$('bw').innerHTML=btabs()+'<p class="mut">Chargement du build…</p>';bopen(tc.code).then(B=>{B.name??=tc.name;builder()},()=>{$('bw').innerHTML=btabs()+'<p class="err">Ce build ne se lit plus. Ferme cet onglet et ajoute-le à nouveau.</p>'});return}
+  if(!tc.v){const W=new Map(mine(bb()).filter(m=>m.it).map(m=>[m.s,m]));for(const c of tc.c){const m=W.get(c.s);if(m){c.l=m.l;c.q=m.q}}tc.v=1;bkeep()}
   const F=document.activeElement?.closest?.('#bw')&&document.activeElement.dataset.f,P=BD.c.map(part),mx=Math.max(0,...P.map(p=>p?.v||0)),stale=BD.c.some(c=>gof(c.s)&&!bres.has(bk1(c))),any=BD.c.some(c=>gof(c.s));
-  const worn=new Set(mine(bb()).filter(m=>m.it).map(m=>m.s));
+  const worn=new Map(mine(bb()).filter(m=>m.it).map(m=>[m.s,m]));
   const col=(c,i)=>{const g=gof(c.s),p=P[i],r=g&&bres.get(bk1(c)),b=p?.why;
     const sl=c.g.map((x,j)=>{const s=gof(x);if(!s)return`<button class="bs add" data-f="g${i}-${j}" data-g="${i},${j}" ${g?'':'disabled'}>+ Support</button>`;const w=why(c,s,j),el=s.r===6&&g&&bb().groups.find(q=>!q.act.some(a=>a.n===g.n)&&q.sup.some(x=>x.n===s.n)),[zt,zc]=ztag(c,x,p,w);
       return`<div class="bs${w?' ko':''}"><button data-f="g${i}-${j}" data-g="${i},${j}" title="Changer ce support">${gshape('s',s.c)}<span><b class="${s.r===6?'li':''}">${esc(s.n)}</b>${w?`<small>Ne va pas : ${esc(w)}</small>`:`<small class="zt ${zc}" data-z="${i},${j}">${zt}</small>`}${el&&!w?`<small class="wa">Déjà sur ${esc(el.act[0].n)} : une seule copie par perso</small>`:''}</span></button><button class="rm" data-rg="${i},${j}" aria-label="Retirer ${esc(s.n)}">×</button></div>`}).join('');
     return`<article class="bc${p&&mx&&p.v===mx&&P.filter(Boolean).length>1?' win':''}"><button class="bsk" data-f="s${i}" data-s1="${i}">${g?gshape(g.k,g.c):''}<span>${g?esc(g.n):'Choisir un sort'}</span></button>
-    ${g&&worn.has(g.i)?'<div class="bl"><label>Niveau donné par l’objet</label></div>':`<div class="bl"><label>Niveau <input type="number" min="1" max="40" value="${c.l}" data-f="l${i}" data-l="${i}"></label><label>Qualité <input type="number" min="0" max="40" value="${c.q}" data-f="q${i}" data-q1="${i}"></label></div>`}
+    <div class="bl"><label>Niveau <input type="number" min="1" max="40" value="${c.l}" data-f="l${i}" data-l="${i}"></label><label>Qualité <input type="number" min="0" max="40" value="${c.q}" data-f="q${i}" data-q1="${i}"></label>${g&&(p?.lv||worn.has(g.i))?`<span class="blt2">${[p?.lv&&!p.why&&p.lv!==c.l?`total ${p.lv} avec ton stuff`:'',worn.has(g.i)&&(worn.get(g.i).l!==c.l||worn.get(g.i).q!==c.q)?`<button data-rl="${i}">Remettre ${worn.get(g.i).l}</button>`:''].filter(Boolean).join(' ')}</span>`:''}</div>
     <button class="opt" data-f="o${i}" data-o1="${i}" ${brun||!g?'disabled':''}>${g?'Trouver les meilleurs supports':'Meilleurs supports : choisis d’abord un sort'}</button>
     <div class="bg">${sl}</div>
     ${g&&!worn.has(g.i)&&(g.k==='o'||g.k==='p')?`<p class="bsrc">${g.k==='p'?'Donné par une ascendance ou l’arbre.':g.b?`Donné par : ${esc(g.b.join(', '))}.`:'Donné par un objet.'} Tu ne l’as pas dans ce build : le calcul garde ton stuff et tes passifs actuels.</p>`:''}
@@ -89,7 +91,7 @@ $('bna').onclick=async e=>{if(e.target===$('bna')||e.target.closest('[data-x]'))
 
 const bch=()=>{bkeep();builder()};
 $('bw').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(btclick(d))return;if(d.s1)return pick(+d.s1,-1);if(d.g)return pick(...d.g.split(',').map(Number));if('go1'in d)return void bcalc();if(d.o1)return oopen(+d.o1);if(d.n1)return void lopen(+d.n1);
-  if(d.rg){const[i,j]=d.rg.split(',');BD.c[i].g[j]=null}else if(d.dup)BD.c.splice(+d.dup+1,0,structuredClone(BD.c[d.dup]));else if(d.del)BD.c.splice(+d.del,1);else if('add'in d)BD.c.push(ncol());else return;bch()};
+  if(d.rl){const c=BD.c[d.rl],m=mine(bb()).find(m=>m.it&&m.s===c.s);if(m){c.l=m.l;c.q=m.q}}else if(d.rg){const[i,j]=d.rg.split(',');BD.c[i].g[j]=null}else if(d.dup)BD.c.splice(+d.dup+1,0,structuredClone(BD.c[d.dup]));else if(d.del)BD.c.splice(+d.del,1);else if('add'in d)BD.c.push(ncol());else return;bch()};
 $('bw').onchange=e=>{const d=e.target.dataset;if('bn1'in d)return bren(e.target.value);const v=(lo,hi)=>Math.min(hi,Math.max(lo,Math.round(+e.target.value)||lo));if(d.l)BD.c[d.l].l=v(1,40);else if(d.q1)BD.c[d.q1].q=v(0,40);else if(d.p1)BD.c[d.p1].p=+e.target.value;else if('mx'in d)BD.max=e.target.checked;else return;bch()};
 // fenêtre de choix : j=-1 pour le sort, sinon l'emplacement du support
 const PK={q:'',c:0,k:'',all:false};const KS={b:'Mes builds',a:'Compétences',e:'Esprit',o:'Objets',p:'Ascendance'};
@@ -112,7 +114,7 @@ function plist(){const{i,j}=pk,c=BD.c[i],sk=j<0,W=PK.q.toLowerCase().split(/\s+/
 $('bq').oninput=e=>{PK.q=e.target.value;plist()};
 $('bd').onclick=e=>{if(e.target===$('bd')||e.target.closest('[data-x]'))return $('bd').close();const b=e.target.closest('button');if(!b)return;if(b.dataset.pt){PK.k=PK.k===b.dataset.pt?'':b.dataset.pt;plist();$('bf').querySelector(`[data-pt="${b.dataset.pt}"]`).focus();return}if(b.dataset.pc){PK.c=PK.c===+b.dataset.pc?0:+b.dataset.pc;plist();$('bf').querySelector(`[data-pc="${b.dataset.pc}"]`).focus();return}
   if(b.dataset.pm){const[n,k]=b.dataset.pm.split(',');BD.c[pk.i]=from(PB[n].m[k]);$('bd').close();bch();$('bw').querySelector(`[data-f="s${pk.i}"]`)?.focus({preventScroll:true});return}
-  const id=b.dataset.pi;if(!id)return;const{i,j}=pk,c=BD.c[i];if(j<0){c.p=-1;c.s=id}else{const k=swapAt(c,gof(id),j);c.g[k>=0?k:j]=id}$('bd').close();bch();$('bw').querySelector(`[data-f="${j<0?'s'+i:`g${i}-${j}`}"]`)?.focus({preventScroll:true})};
+  const id=b.dataset.pi;if(!id)return;const{i,j}=pk,c=BD.c[i];if(j<0){c.p=-1;c.s=id;const m=mine(bb()).find(m=>m.it&&m.s===id);if(m){c.l=m.l;c.q=m.q}}else{const k=swapAt(c,gof(id),j);c.g[k>=0?k:j]=id}$('bd').close();bch();$('bw').querySelector(`[data-f="${j<0?'s'+i:`g${i}-${j}`}"]`)?.focus({preventScroll:true})};
 $('bd').onchange=e=>{if(e.target.id==='ba'){PK.all=e.target.checked;plist();$('ba').focus()}};
 
 

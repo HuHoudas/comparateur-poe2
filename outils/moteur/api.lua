@@ -1,3 +1,6 @@
+-- qualité choisie pour un sort donné par un objet : portée par l'étiquette du groupe (__q20)
+local function itemq() local g=build.skillsTab.socketGroupList[build.mainSocketGroup] local v=g and g.source and (g.label or ''):match('^__q(%d+)') if not v then return end
+  local s=g.gemList[1] for _,it in pairs(build.itemsTab.items) do for _,z in ipairs(it.grantedSkills or {}) do if z.skillId==s.skillId then z.quality=tonumber(v) end end end build.buildFlag=true runCallback('OnFrame') end
 local function q(s) return '"'..s:gsub('[%c"\\]',function(c) return string.format('\\u%04x',c:byte()) end)..'"' end
 -- calcule un build : xml, nom de la compétence à mesurer (ou nil) -> toutes les stats
 function __calc(xml,skill,which)
@@ -19,7 +22,7 @@ function __bcalc(xml)
   loadBuildFromXML(xml,'calc')
   if __mainObject__.promptMsg then local m=__mainObject__.promptMsg __mainObject__.promptMsg=nil error(tostring(m)) end
   for i,x in ipairs(build.skillsTab.socketGroupList) do if x.label=='__b' and build.mainSocketGroup~=i then build.mainSocketGroup=i build.buildFlag=true runCallback('OnFrame') end end
-  local g=build.skillsTab.socketGroupList[build.mainSocketGroup] local P,n={},0
+  itemq() local g=build.skillsTab.socketGroupList[build.mainSocketGroup] local P,n={},0
   local function f(v) if type(v)~='number' or v~=v then return '0' elseif v>1e300 then return '1e300' elseif v<-1e300 then return '-1e300' end return string.format('%.10g',v) end
   local K={'CombinedDPS','TotalDPS','TotalDotDPS','AverageHit','AverageDamage','CritChance','CritMultiplier','Speed','HitChance','ManaCost','LifeCost','ESCost','ManaPerSecondCost','LifePerSecondCost','Cooldown','AreaOfEffectRadiusMetres','Duration','IgniteDPS','PoisonDPS','BleedDPS','TotalEHP','Spirit','SpiritUnreserved','ManaUnreserved','ManaPercentPerSecondCost','ProjectileCount'}
   local cnt=#(g and g.displaySkillList or {})
@@ -51,7 +54,7 @@ function __bopen(xml)
   loadBuildFromXML(xml,'calc')
   if __mainObject__.promptMsg then local m=__mainObject__.promptMsg __mainObject__.promptMsg=nil error(tostring(m)) end
   for i,x in ipairs(build.skillsTab.socketGroupList) do if x.label=='__b' then build.mainSocketGroup=i end end
-  BG=build.skillsTab.socketGroupList[build.mainSocketGroup] BM=build.skillsTab return '1'
+  itemq() BG=build.skillsTab.socketGroupList[build.mainSocketGroup] BM=build.skillsTab return '1'
 end
 -- lots : 'id,id;id,id' ; eid et ss = partie mesurée
 function __btry(lots,eid,ss)
