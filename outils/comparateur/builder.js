@@ -42,7 +42,7 @@ function builder(){if(!S.a||!S.b)return;if(!CG){$('bw').innerHTML='<p class="mut
     <div class="bg">${sl}</div>
     <div class="br">${!g?'<span class="mut">Choisis un sort pour commencer.</span>':r?.err?`<p class="err">${esc(r.err)}</p>`:b?`<p class="ko2">${/not usable|weapon/i.test(b)?'Ton arme ne va pas avec ce sort.':'Inutilisable : '+esc(b)}</p>`:p?`<span class="mut">DPS</span><strong>${fmt(p.v)}</strong><i class="bbar"><i style="width:${mx?Math.max(1,p.v/mx*100):0}%"></i></i><span>${mx&&p.v<mx?`<span class="dn">−${fmt((1-p.v/mx)*100,1)} %</span> face au meilleur`:mx&&P.filter(Boolean).length>1?'<b>Le meilleur</b>':p.v?'':'Path of Building ne compte pas de dégâts directs pour ce sort.'}</span>`:`<span class="mut">${brun?'En attente…':'Pas encore calculé'}</span>`}</div>
     ${p&&!b&&new Set(r.parts.map(q=>Math.round(bt(q.o)))).size>1?`<label class="bp">Partie mesurée <select data-f="p${i}" data-p1="${i}">${r.parts.map((q,j)=>`<option value="${j}"${j===p.i?' selected':''}>${esc(q.n===g.n?q.p||q.n:q.p&&q.p!==q.n?q.n+' : '+q.p:q.n)} (${fmt(bt(q.o))})</option>`).join('')}</select></label>`:''}
-    <div class="ba">${g&&okS(c).length?`<button data-e1="${i}" ${brun?'disabled':''}>Mesurer chaque support</button>`:''}${g&&BD.c.length<4?`<button data-dup="${i}">Dupliquer</button>`:''}${BD.c.length>1?`<button data-del="${i}">Retirer</button>`:''}</div></article>`};
+    <div class="ba">${g&&okS(c).length?`<button data-e1="${i}" ${brun?'disabled':''}>Mesurer chaque support</button>`:''}${g?`<button class="opt" data-f="o${i}" data-o1="${i}" ${brun?'disabled':''}>Trouver les meilleurs supports</button>`:''}${g&&BD.c.length<4?`<button data-dup="${i}">Dupliquer</button>`:''}${BD.c.length>1?`<button data-del="${i}">Retirer</button>`:''}</div></article>`};
   const H=P.map((p,i)=>[p,i]).filter(([p])=>p&&!p.why),rows=H.length>1?BR.map(([l,f,dg,u,s])=>{const V=H.map(([p])=>f(p.o)||0);if(V.every(v=>!v))return'';const nz=V.filter(v=>v),bv=s>0?Math.max(...V):Math.min(...nz),dif=new Set(V.map(v=>fmt(v,dg))).size>1;return`<tr><td>${l}</td>${V.map(v=>`<td class="${dif&&v===bv?'bv':''}">${v?fmt(v,dg)+u:'·'}</td>`).join('')}</tr>`}).join(''):'';
   $('bw').innerHTML=`<div class="btop"><div class="row" role="group" aria-label="Perso utilisé">${['a','b'].map(k=>`<button data-f="k${k}" data-k1="${k}" aria-pressed="${BD.k===k}">${esc(S[k].name)}${tg(k)}</button>`).join('')}</div><label><input type="checkbox" data-f="mx" data-mx ${BD.max?'checked':''}> Compter les paliers au maximum (Flameblast chargé à fond, etc.)</label></div>
   <div class="bcs n${BD.c.length}">${BD.c.map(col).join('')}</div>
@@ -50,7 +50,7 @@ function builder(){if(!S.a||!S.b)return;if(!CG){$('bw').innerHTML='<p class="mut
   ${rows?`<h3 style="margin-top:34px">Côte à côte</h3><div style="overflow-x:auto;margin-top:10px"><table class="btb"><thead><tr><th></th>${H.map(([p,i])=>`<th>${esc(gof(BD.c[i].s).n)}${H.filter(([,j])=>BD.c[j].s===BD.c[i].s).length>1?` (${i+1})`:''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`:''}`;
   if(F)$('bw').querySelector(`[data-f="${F}"]`)?.focus({preventScroll:true})}
 let bto;const bch=()=>{bkeep();builder();if(bauto){clearTimeout(bto);bto=setTimeout(()=>bcalc(),350)}};
-$('bw').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.s1)return pick(+d.s1,-1);if(d.g)return pick(...d.g.split(',').map(Number));if('go1'in d)return void bcalc();if(d.e1)return void beach(+d.e1);
+$('bw').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.s1)return pick(+d.s1,-1);if(d.g)return pick(...d.g.split(',').map(Number));if('go1'in d)return void bcalc();if(d.e1)return void beach(+d.e1);if(d.o1)return oopen(+d.o1);
   if(d.rg){const[i,j]=d.rg.split(',');BD.c[i].g[j]=null}else if(d.dup)BD.c.splice(+d.dup+1,0,structuredClone(BD.c[d.dup]));else if(d.del)BD.c.splice(+d.del,1);else if('add'in d)BD.c.push(ncol());else if(d.k1)BD.k=d.k1;else return;bch()};
 $('bw').onchange=e=>{const d=e.target.dataset,v=(lo,hi)=>Math.min(hi,Math.max(lo,Math.round(+e.target.value)||lo));if(d.l)BD.c[d.l].l=v(1,40);else if(d.q1)BD.c[d.q1].q=v(0,40);else if(d.p1)BD.c[d.p1].p=+e.target.value;else if('mx'in d)BD.max=e.target.checked;else return;bch()};
 // fenêtre de choix : j=-1 pour le sort, sinon l'emplacement du support
@@ -70,3 +70,59 @@ $('bd').onclick=e=>{if(e.target===$('bd')||e.target.closest('[data-x]'))return $
   const id=b.dataset.pi;if(!id)return;const{i,j}=pk,c=BD.c[i];if(j<0){c.p=-1;const m=mine(BD.k).find(m=>m.s===id);if(m&&!c.g.some(Boolean))BD.c[i]=from(m);else c.s=id}else c.g[j]=id;$('bd').close();bch();$('bw').querySelector(`[data-f="${j<0?'s'+i:`g${i}-${j}`}"]`)?.focus({preventScroll:true})};
 $('bd').onchange=e=>{if(e.target.id==='ba'){PK.all=e.target.checked;plist();$('ba').focus()}};
 
+
+/* ---------- recherche des meilleurs supports ---------- */
+// Path of Building ne chiffre presque aucun effet défensif des supports : classement fait à la main d'après leur texte.
+// nom : [type, intérêt, tag demandé sur le sort pour que l'effet serve]
+const DT={v:'Te soigne',e:'T’aide à encaisser',f:'Freine les ennemis'},DF={'Vitality I':['v',7],'Vitality II':['v',8],'Cannibalism I':['v',4],'Cannibalism II':['v',5],'Life Drain':['v',5],'Life Leech I':['v',6,'Physical'],'Life Leech II':['v',7,'Physical'],'Life Leech III':['v',8,'Physical'],'Second Wind III':['v',6],'Bounty':['v',3],'Herbalism I':['v',3],'Herbalism II':['v',4],'Font of Blood':['v',6,'Physical'],"Guatelitzi's Ablation":['v',5],'Deatheater':['v',5],
+'Refraction I':['e',8],'Refraction II':['e',9],'Loyalty':['e',8],"Romira's Requital":['e',9],'Steadfast I':['e',6],'Steadfast II':['e',7],'Vanguard I':['e',5],'Vanguard II':['e',6],'Defensive Stance':['e',6],'Warm Blooded':['e',3],'Enduring Impact I':['e',2],'Enduring Impact II':['e',3],
+'Reprieve':['f',8],'Freeze':['f',8,'Cold'],'Deep Freeze':['f',4,'Cold'],'Frost Nexus':['f',5,'Cold'],'Electrocute':['f',8,'Lightning'],'Knockback':['f',6],'Maim':['f',5],'Surprise Attack':['f',4],'Slow Potency':['f',2],'Pin':['f',6,'Physical'],"Kalisa's Crescendo":['f',6],'Cloud Of Vipers':['f',5],'Opening Move':['f',4],"Catha's Brilliance":['f',5]};
+const RISK=/Lose \d+% of maximum|Sacrifice \d+% of Life|Cost \d+% of maximum Life|Corrupted Blood equal to \d+% of your|only Damage Low Life/i;
+const OG={dps:['Plus de DPS','Les supports qui font le plus de dégâts.',0],mix:['Un peu des deux','2 supports de défense, le reste en DPS.',2],def:['Plus de défense','4 supports de défense, 1 en DPS.',4]};
+let O={goal:'',keep:false,lin:true},ob=null,ostop=false;
+const obase=c=>c.g.filter((x,i)=>gof(x)&&!why(c,gof(x),i));
+function oopen(i){ob={i,st:'ask'};O.keep=false;O.goal='';odraw();$('bo').showModal()}
+const oeff=s=>`<small>${esc(s.x.join(' · ')||s.d)}</small>`;
+function odraw(){const c=BD.c[ob.i],g=gof(c.s),n=obase(c).length,F=document.activeElement?.closest?.('#bo')&&document.activeElement.dataset.f;let h='';
+  if(ob.st==='ask')h=`<h3>Tu veux quoi en priorité ?</h3><div class="oq">${Object.entries(OG).map(([k,[t,d]])=>`<button data-f="${k}" data-og="${k}" aria-pressed="${O.goal===k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+    ${n&&n<5?`<label><input type="checkbox" data-ok ${O.keep?'checked':''}> Garder mes ${n} support${n>1?'s':''} et remplir les places vides</label>`:''}<label><input type="checkbox" data-ol ${O.lin?'checked':''}> Inclure les gemmes Lineage (rares, une seule copie par perso)</label>
+    <div class="row"><button class="go" data-osta ${O.goal?'':'disabled'}>Lancer la recherche</button><span class="mut">Compte 1 à 3 minutes.</span></div>`;
+  else if(ob.st==='run')h=`<p role="status">${esc(prog||ob.msg)}</p><progress ${ob.tot?`value="${ob.done}" max="${ob.tot}"`:''}></progress><div class="row"><button data-osto>Arrêter</button></div>`;
+  else if(ob.st==='err')h=`<p class="err">${esc(ob.err)}</p><div class="row"><button data-oag>Recommencer</button></div>`;
+  else{const R=ob.res,d=(v,b)=>b>0?`<b class="${v>=b?'up':'dn'}">${v>=b?'+':'−'}${fmt(Math.abs(v/b-1)*100,1)} %</b>`:'';
+    h=`<div class="big"><div><span>DPS maintenant</span><strong>${fmt(R.now)}</strong></div><div><span>DPS proposé</span><strong>${fmt(R.v)}</strong> ${d(R.v,R.now)}</div></div>
+    ${R.v?'':'<p class="cap">Path of Building ne compte pas de dégâts directs pour ce sort : le tri au DPS ne sert à rien ici.</p>'}
+    <h3>Supports proposés</h3><div class="ol">${R.set.map(id=>{const s=gof(id),D=DF[s.n],w=R.why.get(id);return`<div>${gshape('s',s.c)}<span><b class="${s.r===6?'li':''}">${esc(s.n)}</b> <em>${w==='def'?DT[D[0]]:w==='keep'?'Déjà posé':'DPS'}</em>${oeff(s)}</span></div>`}).join('')||'<p class="mut">Aucun support utile trouvé.</p>'}</div>
+    ${O.goal!=='dps'?`<p class="cap">La défense n’est pas chiffrée : Path of Building ne calcule presque pas ces effets. J’ai classé ces supports d’après leur texte, en tenant compte du DPS perdu.${R.nd<OG[O.goal][2]?` Ce sort n’en accepte pas assez de vraiment utiles, j’ai complété avec du DPS.`:''}</p>`:''}
+    <div class="row">${R.set.length?`<button class="go" data-oap>Mettre sur ce sort</button>${BD.c.length<4?'<button data-onew>Mettre dans une nouvelle colonne</button>':''}`:''}<button data-oag>Changer de priorité</button></div>
+    ${R.top.length?`<details><summary>Classement DPS, un support à la fois</summary><table class="fx"><tbody>${R.top.slice(0,20).map(([s,v])=>`<tr><td class="${s.r===6?'li':''}">${esc(s.n)}</td><td>${d(v,R.base)||fmt(v)}</td></tr>`).join('')}</tbody></table></details>`:''}
+    ${R.defs.length?`<details ${O.goal==='def'?'open':''}><summary>Tous les supports défensifs qui vont sur ce sort (${R.defs.length})</summary><div class="ol">${R.defs.map(([s,v])=>`<div>${gshape('s',s.c)}<span><b class="${s.r===6?'li':''}">${esc(s.n)}</b> <em>${DT[DF[s.n][0]]}${R.base>0?`, DPS ${Math.abs(v/R.base-1)<.0005?'inchangé':(v>R.base?'+':'−')+fmt(Math.abs(v/R.base-1)*100,1)+' %'}`:''}</em>${DF[s.n][2]&&!g.t.includes(DF[s.n][2])?`<small class="wa">Sert surtout avec des dégâts ${{Cold:'de froid',Lightning:'de foudre',Physical:'physiques'}[DF[s.n][2]]}</small>`:''}${oeff(s)}</span></div>`).join('')}</div></details>`:''}`}
+  $('bob').innerHTML=h;$('boh').textContent=`Meilleurs supports pour ${g.n}`;if(F)$('bob').querySelector(`[data-f="${F}"]`)?.focus()}
+async function osearch(){const c=structuredClone(BD.c[ob.i]),g=gof(c.s),me=ob,k=BD.k;brun=true;bauto=true;ostop=false;me.st='run';me.msg='Préparation…';me.tot=0;odraw();builder();
+  try{const cur=await bget(c),cp=c.p>=0&&g.E.some(e=>e.i===cur.parts[c.p]?.id)?c.p:Math.max(0,best(c,cur)),P=cur.parts[cp],now=P.why?0:bt(P.o),keep=O.keep?obase(c):[];if(P.why&&/usable|weapon/i.test(P.why))throw Error('ton arme ne va pas avec ce sort');
+    const xml=bxml(k,{...c,g:[]}),M=new Map,ky=a=>[...a].sort().join(','),ok=a=>{const G=a.map(gof);return G.every((s,i)=>{const o=G.filter((_,j)=>j!==i);return!o.some(x=>clash(s,x))&&fits(g,s,o)})};
+    const run=async(L,t)=>{L=L.filter(a=>!M.has(ky(a)));me.tot=L.length;me.done=0;for(let i=0;i<L.length;i+=5){if(ostop)throw Error('stop');const B=L.slice(i,i+5);me.msg=`${t} (${i} sur ${L.length})`;me.done=i;if(ob===me&&$('bo').open)odraw();bmsg='Recherche en cours…';
+      let r=null;for(let n=0;n<4&&!r;n++){r=await call('try',{lots:B.map(a=>a.join(',')).join(';'),eid:P.id,ss:P.ss});if(!r)await call('open',{xml})}if(!r)throw Error('un autre calcul tourne, réessaie');B.forEach((a,j)=>M.set(ky(a),bt(r[j])))}},V=a=>M.get(ky(a))??-1;
+    // une gemme Lineage déjà utilisée sur un autre sort du build n'est pas proposée
+    const el=new Set(S[k].groups.filter(q=>!q.act.some(a=>a.n===g.n)).flatMap(q=>q.sup.map(x=>x.n)));await call('open',{xml});
+    const C=CG.filter(s=>s.k==='s'&&s.r&&!keep.includes(s.i)&&(s.r<6||O.lin&&!el.has(s.n))&&ok([...keep,s.i]));
+    await run([keep,...C.map(s=>[...keep,s.i])],'Test de chaque support');const base=V(keep),single=new Map(C.map(s=>[s.i,V([...keep,s.i])])),top=C.map(s=>[s,single.get(s.i)]).filter(x=>x[1]>base*1.0005).sort((a,b)=>b[1]-a[1]);
+    const defs=C.filter(s=>DF[s.n]).map(s=>[s,single.get(s.i)]),score=(s,L)=>DF[s.n][1]-2.5*L.filter(x=>DF[gof(x).n]?.[0]===DF[s.n][0]).length-(base>0?12*Math.max(0,1-single.get(s.i)/base):0);defs.sort((a,b)=>score(b[0],[])-score(a[0],[])||a[0].n.localeCompare(b[0].n));
+    let set=[...keep],fix=[...keep];const w=new Map(keep.map(x=>[x,'keep']));let nd=0;const want=Math.min(OG[O.goal][2],5-set.length);
+    while(nd<want){const L=defs.map(d=>d[0]).filter(s=>!set.includes(s.i)&&(!DF[s.n][2]||g.t.includes(DF[s.n][2]))&&ok([...set,s.i])).map(s=>[s,score(s,set)]).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]);if(!L.length)break;set.push(L[0][0].i);w.set(L[0][0].i,'def');nd++}
+    fix=[...set];const solo=s=>/if (no|exactly \w+) other Supports?/i.test(s.x.join(' ')),cand=top.filter(([s])=>O.goal==='dps'||!RISK.test(s.x.join(' '))),alone=cand.filter(([s])=>solo(s)).map(x=>x[0].i),mine0=obase(c).filter(x=>C.includes(gof(x))&&!solo(gof(x)));
+    const pool=[...new Set([...cand.filter(([s])=>!solo(s)).slice(0,24).map(x=>x[0].i),...(O.goal==='dps'?mine0:[])])];if(set.length)await run([set],'Mesure');
+    while(set.length<5&&pool.length){const L=pool.filter(x=>!set.includes(x)&&ok([...set,x])).map(x=>[...set,x]);if(!L.length)break;await run(L,`Support ${set.length+1} sur 5`);const b=L.reduce((a,x)=>V(x)>V(a)?x:a);if(V(b)<=V(set)*1.0005)break;set=b}
+    // une passe d'échanges : une bonne paire peut battre le meilleur choix un par un
+    const swap=async()=>{for(let i=fix.length;i<set.length;i++){const L=pool.slice(0,16).filter(x=>!set.includes(x)).map(x=>set.map((y,j)=>j===i?x:y)).filter(ok);await run(L,`Vérification ${i+1} sur ${set.length}`);set=L.reduce((a,x)=>V(x)>V(a)?x:a,set)}};
+    if(O.goal==='dps'){const m0=obase(c);if(m0.length&&m0.every(x=>keep.includes(x)||C.includes(gof(x)))){await run([m0],'Tes supports actuels');if(V(m0)>V(set))set=m0}}
+    let v0=V(set);await swap();if(V(set)>v0*1.0005)await swap();
+    // supports qui veulent 0, 1 ou 2 autres supports : essayés à part
+    {const f=set.slice(fix.length),L=alone.flatMap(x=>[0,1,2].filter(n=>n<=f.length).flatMap(n=>n===2?f.flatMap((a,i)=>f.slice(i+1).map(b=>[...fix,x,a,b])):n?f.map(a=>[...fix,x,a]):[[...fix,x]])).filter(a=>a.length<6&&ok(a));await run(L,'Derniers essais');set=L.reduce((a,x)=>V(x)>V(a)?x:a,set)}
+    me.res={set,v:V(set),now,base,why:w,top,defs,nd};me.st='res'}
+  catch(e){if(e.message==='stop')me.st='ask';else{me.st='err';me.err=bfail(e)}}
+  finally{brun=false;bmsg='';if(ob===me&&$('bo').open)odraw();bres2()}}
+$('bo').onclick=e=>{if(e.target.closest('[data-x]')||e.target===$('bo')&&ob.st!=='run')return $('bo').close();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.og){O.goal=d.og;odraw()}else if('osta'in d)osearch();else if('osto'in d){ostop=true;b.disabled=true;b.textContent='Arrêt…'}else if('oag'in d){ob.st='ask';odraw()}
+  else if('oap'in d||'onew'in d){const c=BD.c[ob.i],g=[...ob.res.set,null,null,null,null,null].slice(0,5);if('oap'in d)c.g=g;else BD.c.splice(ob.i+1,0,{...structuredClone(c),g});$('bo').close();bch()}};
+$('bo').onchange=e=>{const d=e.target.dataset;if('ok'in d)O.keep=e.target.checked;if('ol'in d)O.lin=e.target.checked};$('bo').onclose=()=>{ostop=true};

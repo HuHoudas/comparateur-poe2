@@ -34,8 +34,37 @@ function __bcalc(xml)
       if m then for _,k in ipairs{'CombinedDPS','TotalDPS','TotalDotDPS','AverageHit','CritChance','CritMultiplier','Speed'} do if type(m[k])=='number' then r[#r+1]=q('m'..k)..':'..f(m[k]) end end end
       local ef={} for _,x in ipairs(ms.effectList) do if x.grantedEffect.support then ef[#ef+1]=q(x.grantedEffect.id) end end
       local lb=e.statSets[s] and e.statSets[s].label or ''
-      P[#P+1]='{"id":'..q(e.id)..',"n":'..q(e.name or '')..',"p":'..q(tostring(lb))..',"lv":'..f(ms.activeEffect.level)..',"why":'..q(tostring(ms.disableReason or ''))..',"off":'..tostring(ms.activeEffect.statSet and ms.activeEffect.statSet.skillFlags and ms.activeEffect.statSet.skillFlags.disable and true or false)..',"sup":['..table.concat(ef,',')..'],"o":{'..table.concat(r,',')..'}}'
+      P[#P+1]='{"id":'..q(e.id)..',"ss":'..s..',"n":'..q(e.name or '')..',"p":'..q(tostring(lb))..',"lv":'..f(ms.activeEffect.level)..',"why":'..q(tostring(ms.disableReason or ''))..',"off":'..tostring(ms.activeEffect.statSet and ms.activeEffect.statSet.skillFlags and ms.activeEffect.statSet.skillFlags.disable and true or false)..',"sup":['..table.concat(ef,',')..'],"o":{'..table.concat(r,',')..'}}'
     end end
   end
   collectgarbage() return '{"parts":['..table.concat(P,',')..']}'
+end
+-- recherche de supports : le build reste chargé, on ne change que les gemmes du groupe mesuré
+local BG,BM
+local function setSup(ids)
+  local L=BG.gemList for i=#L,1,-1 do if L[i].__t then table.remove(L,i) end end
+  for id in ids:gmatch('[^,]+') do local gd for _,g in pairs(data.gems) do if g.grantedEffectId==id then gd=g break end end
+    if gd then L[#L+1]={__t=true,nameSpec=gd.name,gemId=gd.id,skillId=id,level=1,quality=0,enabled=true,enableGlobal1=true,enableGlobal2=true,count=1,statSet={},statSetCalcs={}} end end
+  build.skillsTab:ProcessSocketGroup(BG)
+end
+function __bopen(xml)
+  loadBuildFromXML(xml,'calc')
+  if __mainObject__.promptMsg then local m=__mainObject__.promptMsg __mainObject__.promptMsg=nil error(tostring(m)) end
+  for i,x in ipairs(build.skillsTab.socketGroupList) do if x.label=='__b' then build.mainSocketGroup=i end end
+  BG=build.skillsTab.socketGroupList[build.mainSocketGroup] BM=build.skillsTab return '1'
+end
+-- lots : 'id,id;id,id' ; eid et ss = partie mesurée
+function __btry(lots,eid,ss)
+  if not BG or build.skillsTab~=BM then return 'null' end -- un autre calcul a rechargé un build
+  local R={} for set in (lots..';'):gmatch('([^;]*);') do
+    setSup(set)
+    for pass=1,2 do build.buildFlag=true runCallback('OnFrame') local ok=true
+      for i,a in ipairs(BG.displaySkillList or {}) do local e=a.activeEffect.grantedEffect if e.id==eid then local src=a.activeEffect.srcInstance src.statSet=src.statSet or {}
+        if BG.mainActiveSkill~=i or (src.statSet[e.id] or 1)~=ss then BG.mainActiveSkill=i src.statSet[e.id]=ss ok=false end break end end
+      if ok then break end end
+    local o=build.calcsTab.mainOutput local m=o.Minion or {} local r={}
+    for _,k in ipairs{'CombinedDPS','TotalDPS','TotalDotDPS','AverageDamage','TotalEHP','Life','EnergyShield','Armour','Evasion','Ward','LifeRegenRecovery','EnergyShieldRegenRecovery','NetLifeRegen','LifeLeechGainRate','EnergyShieldLeechGainRate','LifeOnHitRate','PhysicalMaximumHitTaken','FireMaximumHitTaken','ColdMaximumHitTaken','LightningMaximumHitTaken','ChaosMaximumHitTaken','ManaPerSecondCost'} do local v=o[k] if type(v)=='number' and v==v and v~=0 then if v>1e300 then v=1e300 end r[#r+1]=q(k)..':'..string.format('%.10g',v) end end
+    if m.CombinedDPS then r[#r+1]='"mCombinedDPS":'..string.format('%.10g',m.CombinedDPS) end
+    R[#R+1]='{'..table.concat(r,',')..'}' end
+  collectgarbage() return '['..table.concat(R,',')..']'
 end
