@@ -13,6 +13,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,7 +38,8 @@ var (
 	// GitHub garde « main » en cache 5 minutes : on demande d'abord le dernier envoi, puis on lit à cette adresse exacte
 	dernier = "https://api.github.com/repos/HuHoudas/comparateur-poe2/commits/main"
 	depot   = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/"
-	numero  = "4" // version de l'exe, à augmenter quand ce programme change
+	ninja   = "https://poe.ninja"
+	numero  = "5" // version de l'exe, à augmenter quand ce programme change
 	lanceur = 0
 )
 
@@ -218,6 +220,64 @@ func fonds(w http.ResponseWriter, r *http.Request, p string) {
 		http.NotFound(w, r)
 	}
 }
+
+// Code PoB d'un perso sur poe.ninja, à la même adresse que le bouton « Open in PoB » du site.
+// La page donne « compte/ligue/perso » ou l'identifiant d'un code partagé, jamais une adresse complète.
+func codeNinja(c, id string) (string, string) {
+	u := ninja + "/poe2/pob/raw/"
+	if id != "" {
+		if !codeOK.MatchString(id) {
+			return "", "lien"
+		}
+		u += id
+	} else {
+		t := strings.Split(c, "/")
+		if len(t) != 3 {
+			return "", "lien"
+		}
+		for i, x := range t {
+			if x == "" || x == "." || x == ".." || len(x) > 120 {
+				return "", "lien"
+			}
+			t[i] = url.PathEscape(x)
+		}
+		u += "profile/code/" + strings.Join(t, "/")
+	}
+	q, err := http.NewRequest("GET", u, nil)
+	if err != nil {
+		return "", "lien"
+	}
+	q.Header.Set("User-Agent", "ComparateurPoE2/"+numero+" (+https://github.com/HuHoudas/comparateur-poe2)")
+	k := &http.Client{Timeout: 25 * time.Second, CheckRedirect: func(n *http.Request, v []*http.Request) error {
+		if len(v) > 3 || n.URL.Host != q.URL.Host {
+			return errors.New("redirection")
+		}
+		return nil
+	}}
+	r, err := k.Do(q)
+	if err != nil {
+		return "", "horsligne"
+	}
+	defer r.Body.Close()
+	switch {
+	case r.StatusCode == 404:
+		return "", "introuvable"
+	case r.StatusCode == 429:
+		return "", "attente"
+	case r.StatusCode != 200:
+		return "", "refus"
+	}
+	b, err := io.ReadAll(io.LimitReader(r.Body, 2_000_000))
+	if v := strings.TrimSpace(string(b)); err == nil && corpsOK.MatchString(v) {
+		return v, ""
+	}
+	return "", "refus"
+}
+
+var (
+	codeOK  = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`)
+	corpsOK = regexp.MustCompile(`^[A-Za-z0-9+/_=-]{100,}$`)
+)
 
 func annonce() {
 	mu.Lock()
@@ -433,6 +493,9 @@ func handle(w http.ResponseWriter, r *http.Request) {
 			if runtime.GOOS == "windows" {
 				exec.Command("explorer.exe", images()).Start()
 			}
+		case "ninja":
+			v, e := codeNinja(r.URL.Query().Get("c"), r.URL.Query().Get("id"))
+			rep["code"], rep["erreur"] = v, e
 		case "verifier":
 			rep["etat"] = majour()
 		case "maj-exe":

@@ -10,7 +10,7 @@ L'exe n'est pas signé : si Windows affiche « Windows a protégé votre ordinat
 
 ## Utiliser
 
-1. Ouvre un perso sur [poe.ninja](https://poe.ninja/poe2/builds) et clique sur « Copy PoB code ».
+1. Ouvre un perso sur [poe.ninja](https://poe.ninja/poe2/builds) et clique sur « Copy PoB code ». Dans l’app, tu peux aussi coller directement le lien de la page du perso : le bouton aux deux flèches vérifie ensuite s’il a changé.
 2. Dans le comparateur, clique sur « Changer de build » et colle le code.
 
 Tes builds restent sur ton PC.
