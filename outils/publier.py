@@ -16,7 +16,7 @@ r('<head>','<head><script>window.EXE=1</script>')
 r('</body>','''<div id="maj" role="status" hidden style="position:fixed;inset:auto 0 0;z-index:20;background:#f3e9e4;color:#150d0f;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center"><b></b><button style="border-color:#150d0f">Recharger</button></div>
 <script>{const m=document.getElementById('maj'),B=m.lastChild;let f=()=>location.reload();const show=(t,b,g)=>{m.firstChild.textContent=t;B.hidden=!b;B.textContent=b||'';f=g||f;m.style.display='flex';m.hidden=false};m.style.display='none';B.onclick=()=>f();const v=new EventSource('/_vivant');v.addEventListener('maj',()=>show('Une nouvelle version est prête. Tes builds sont gardés.','Recharger',()=>location.reload()));v.addEventListener('exe',()=>show('Une nouvelle version de l’app est disponible.','Mettre à jour',()=>{m.style.display='none';window.__maj()}));v.addEventListener('lanceur',()=>show('Cette version de l’exe est trop ancienne pour les mises à jour. Retélécharge-la sur github.com/HuHoudas/comparateur-poe2'))}</script></body>''')
 F={'index.html':s.encode(),'icons.json':b'{"n":[],"r":[]}'}  # icônes du jeu : pas dans le dépôt public
-for f in('engine.js','example.json','tree.json','mods.json','dict.json','pob0.json','pob1.json','pob2.json'): F[f]=open(src+'/'+f,'rb').read()
+for f in('engine.js','example.json','tree.json','mods.json','dict.json','gemmes.json','pob0.json','pob1.json','pob2.json'): F[f]=open(src+'/'+f,'rb').read()
 F['licences.txt']=open(R+'/LICENCES.md','rb').read()
 old={};
 try: old=json.load(open(W+'manifest.json'))

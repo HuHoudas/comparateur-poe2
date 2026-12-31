@@ -50,7 +50,7 @@ main section{padding-block:32px 48px;min-height:70vh}.sub{margin:6px 0 22px;max-
 @media(max-width:700px){.st{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:2px 8px}.st .l{grid-column:1/-1;grid-row:1}.st .v{font-size:17px}}
 </style>
 <div id="res" hidden>
-<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
+<nav aria-label="Sections"><div class="w"><div class="tabs"><a href="#stats">Stats</a><a href="#stuff">Équipement</a><a href="#mods">Mod par mod</a><a href="#passifs">Passifs</a><a href="#gemmes">Gemmes</a><a href="#catalogue">Toutes les gemmes</a></div><label><input type="checkbox" id="only"> Différences seulement</label></div></nav>
 <main class="w">
 <section id="t-stats"><div id="verdict"></div><div id="vnote" class="note mut"></div><div id="statbox"></div></section>
 <style>
@@ -95,8 +95,17 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 <div id="cvw"><canvas id="cv" tabindex="0" aria-label="Arbre de passifs superposé des deux builds"></canvas><div id="key"></div><div id="zz"><button id="zo" aria-label="Dézoomer">−</button><button id="zi" aria-label="Zoomer">+</button><button id="zf">Recentrer</button></div><div id="tip" hidden></div></div>
 <div id="plist"></div></section>
 <section id="t-gemmes"><h2>Gemmes</h2><p class="sub">Niveau de la gemme elle-même, sans les « +X to Level » du stuff.</p><div id="gems"></div></section>
+<style>
+#cf{display:grid;gap:12px;margin-bottom:8px}#cf input[type=search]{width:100%;min-height:48px;background:var(--pan);border:1px solid var(--mut);border-radius:4px;padding:0 14px;font-size:17px}#cf select{background:var(--pan);border:1px solid var(--mut);border-radius:4px;min-height:44px;padding:0 10px;max-width:100%}
+#cf .row{gap:8px}#cf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}#cf button small{font-size:14px;opacity:.75;margin-left:5px}#ck button{font:400 19px/1.1 Marcellus,serif}
+.cg{margin-top:38px;scroll-margin-top:70px}.cg>h3{font-size:28px}.cg>p{color:var(--mut);margin-top:4px;max-width:70ch}.cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin-top:14px}
+.ge{display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 12px;padding:14px 0;border-top:1px solid #35282c;content-visibility:auto;contain-intrinsic-size:auto 130px}.ge svg{width:26px;height:30px;margin-top:1px}.ge h4{margin:0;font-size:19px;line-height:1.25}.ge .in{font-size:15px;color:var(--mut)}.ge ul{list-style:none;margin:6px 0 0;padding:0}.ge li{padding:1px 0;line-height:1.35}.ge details{margin:0}.ge summary{font-size:15px;min-height:32px;font-weight:500;color:var(--mut)}.ge details p{font-size:16px;color:var(--mut);max-width:62ch}
+.gc0,.gc4{color:#d8ccc8}.gc1{color:#ef6a5a}.gc2{color:#7fce72}.gc3{color:#7f9dff}.lin h4{color:#f0c869}
+@media(max-width:800px){.cl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="t-catalogue"><h2>Toutes les gemmes</h2><p class="sub">Tout le jeu, version 1.0. Les supports sont classés par niveau de gemme brute, de I à V, puis Lineage.</p><div id="cf"><div class="row" id="ck"></div><input type="search" id="cq" placeholder="Chercher un nom, un effet ou un tag (en anglais)" aria-label="Chercher une gemme"><div class="row" id="cr"></div><div class="row" id="cc"></div></div><p id="cn" class="mut" role="status"></p><div id="cx"></div></section>
 </main></div>
-<footer class="w mut" style="padding-block:28px;font-size:15px">Les stats de départ viennent du code importé ; les recalculs sont faits par le moteur de Path of Building Community (licence MIT, © 2016 David Gowor), exécuté dans ta page. Données de l’arbre : Path of Building Community (PoE 2), version 1.0. Outil non affilié à Grinding Gear Games ni à poe.ninja.</footer>
+<footer class="w mut" style="padding-block:28px;font-size:15px">Les stats de départ viennent du code importé ; les recalculs sont faits par le moteur de Path of Building Community (licence MIT, © 2016 David Gowor), exécuté dans ta page. Données de l’arbre : Path of Building Community (PoE 2), version 1.0. Données des gemmes : même source. Outil non affilié à Grinding Gear Games ni à poe.ninja.</footer>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -364,6 +373,29 @@ function gems(a,b){const B=b.groups.slice(),P=[];
   const side=(g,h,c)=>{if(!g)return`<div class="${c}"><p class="mut">Pas dans ce build</p></div>`;const all=h?[...h.act,...h.sup]:[];return`<div class="${c}">${[...g.act,...g.sup].map(x=>{const o=all.find(y=>y.n===x.n),d=o&&(o.l!==x.l||o.q!==x.q);if(S.only&&o&&!d&&x.s)return'';return`<div class="m ${!o?'u':d?'d':''}">${esc(x.n)}${x.s?'<small>support</small>':` · niv. <b>${x.l}</b>${x.q?`, <b>${x.q}</b> % qualité`:''}`}</div>`}).join('')}</div>`};
   const wh=`<div class="it who"><h3 class="ca">${esc(S.a.name)}${tg('a')}</h3><h3 class="cb">${esc(S.b.name)}${tg('b')}</h3></div>`;const gh=P.map(([g,h])=>{if(S.only&&g&&h&&JSON.stringify([g.act,g.sup])===JSON.stringify([h.act,h.sup]))return'';return`<article class="it"><h3>${esc((g||h).act.map(x=>x.n).join(' + '))}${g?.main||h?.main?' (principale)':''}</h3>${side(g,h,'A')}${side(h,g,'B')}</article>`}).join('');$('gems').innerHTML=gh?wh+gh:'<p class="mut">Gemmes identiques.</p>'}
 
+/* ---------- catalogue de toutes les gemmes ---------- */
+let CG=null;const C={k:'s',r:null,c:null,t:'',mine:false,q:''},RO=['Pas découpables','I','II','III','IV','V','Lineage'],
+CK={s:'Supports',a:'Compétences',e:'Esprit',o:'Données par un objet',p:'Données par l’ascendance ou l’arbre'},CC=['Sans attribut','Force','Dextérité','Intelligence','Sans attribut'],
+CU={Mana:'mana',ManaPerMinute:'mana par seconde',Life:'vie',LifePerMinute:'vie par seconde',Rage:'rage',RagePerMinute:'rage par seconde',ES:'energy shield',Ward:'ward',WardPerMinute:'ward par seconde',ManaPercent:'% du mana',LifePercent:'% de la vie',ManaPercentPerMinute:'% du mana par seconde',LifePercentPerMinute:'% de la vie par seconde',ESPercentPerMinute:'% de l’energy shield par seconde'};
+const gshape=(k,c)=>`<svg class="gc${c}" viewBox="0 0 26 30" fill="currentColor" aria-hidden="true">${k==='s'?'<path d="M13 2 23 13 13 28 3 13Z"/><path d="M13 2 23 13 13 16 3 13Z" fill="#fff" opacity=".28"/>':k==='e'?'<circle cx="13" cy="15" r="11"/><path d="M13 4a11 11 0 0 1 11 11H13Z" fill="#fff" opacity=".28"/>':'<path d="M8 2h10l6 8v10l-6 8H8l-6-8V10Z"/><path d="M8 2h10l6 8H2Z" fill="#fff" opacity=".28"/>'}</svg>`;
+const fr1=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
+function used(){const m=new Map();for(const k of['a','b'])for(const g of S[k]?.groups||[])for(const x of[...g.act,...g.sup]){const v=m.get(x.n)||[];if(!v.includes(k))v.push(k);m.set(x.n,v)}return m}
+function gline(g,u){const L=[];if(g.k!=='s'&&g.k!=='o'&&g.k!=='p'&&g.r)L.push('gemme brute niv. '+g.r);if(g.s)L.push(g.s+' esprit');if(g.m)L.push('coût ×'+(100+g.m)+' %');if(g.rm)L.push('réservation ×'+(100+g.rm)+' %');for(const k in g.co||{})L.push(fr1(/PerMinute/.test(k)?g.co[k]/60:g.co[k])+' '+(CU[k]||k));if(g.ct)L.push('incantation '+fr1(g.ct)+' s');if(g.cd)L.push('recharge '+fr1(g.cd)+' s');
+  return`<article class="ge${g.k==='s'&&g.r===6?' lin':''}">${gshape(g.k,g.c)}<div><h4>${esc(g.n)}${(u.get(g.n)||[]).map(k=>`<span class="c${k}">${tg(k)}</span>`).join('')}</h4><div class="in">${esc([CC[g.c],...g.t].join(', '))}${L.length?`<br>${esc(L.join(' · '))}`:''}</div>${g.x.length?`<ul>${g.x.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${g.d?(g.x.length?`<details><summary>Description</summary><p>${esc(g.d)}</p></details>`:`<p>${esc(g.d)}</p>`):''}</div></article>`}
+async function catalogue(){if(!CG){$('cn').textContent='Chargement des gemmes…';try{const q=await fetch('gemmes.json');if(!q.ok)throw 0;CG=await q.json();CG.forEach(g=>g.h=[g.n,...g.t,...g.x,g.d].join(' ').toLowerCase())}catch{$('cn').textContent='La liste des gemmes n’a pas pu se charger. Recharge la page.';return}}
+  const u=used(),W=C.q.toLowerCase().split(/\s+/).filter(Boolean),K=CG.filter(g=>g.k===C.k),ok=(g,s)=>(s==='r'||C.r===null||C.k!=='s'||g.r===C.r)&&(s==='c'||C.c===null||g.c===C.c)&&(!C.t||g.t.includes(C.t))&&(!C.mine||u.has(g.n))&&W.every(w=>g.h.includes(w));
+  const nb=(s,v)=>K.filter(g=>g[s]===v&&ok(g,s)).length,bt=(a,v,on,t,n)=>`<button data-${a}="${v}" aria-pressed="${on}">${t}${n===undefined?'':`<small>${n}</small>`}</button>`;
+  $('ck').innerHTML=Object.entries(CK).map(([k,t])=>bt('k',k,C.k===k,t)).join('');
+  $('cr').hidden=C.k!=='s';$('cr').innerHTML=bt('r','',C.r===null,'Toutes')+[1,2,3,4,5,6,0].map(v=>bt('r',v,C.r===v,v&&v<6?'Niveau '+RO[v]:RO[v],nb('r',v))).join('');
+  const T=[...new Set(K.flatMap(g=>g.t))].sort();if(C.t&&!T.includes(C.t))C.t='';
+  $('cc').innerHTML=[1,2,3].map(v=>bt('c',v,C.c===v,`<span class="gc${v}" aria-hidden="true">◆</span> ${CC[v]}`,nb('c',v))).join('')+`<select id="ct" aria-label="Tag"><option value="">Tous les tags</option>${T.map(t=>`<option${C.t===t?' selected':''}>${esc(t)}</option>`).join('')}</select>`+bt('mine','1',C.mine,'Dans mes 2 builds');
+  const L=K.filter(g=>ok(g)),G=new Map();for(const g of L){const k=C.k==='o'||C.k==='p'?0:g.r;if(!G.has(k))G.set(k,[]);G.get(k).push(g)}
+  const ks=[...G.keys()].sort((a,b)=>(a||99)-(b||99));$('cn').textContent=L.length?`${L.length} gemme${L.length>1?'s':''}${C.k==='s'?'':', valeurs au niveau 20 sans qualité (niveau 1 si la gemme ne monte pas)'}`:'Aucune gemme ne correspond. Enlève un filtre.';
+  const hd=k=>C.k==='o'||C.k==='p'?'':C.k==='s'?`<h3>${k&&k<6?'Niveau '+RO[k]:RO[k]}</h3>${k===6?'<p>Une seule copie de chaque par perso. Elles ne se découpent pas : drop ou échange.</p>':k?`<p>Gemme de support brute niveau ${k} ou plus.</p>`:'<p>La plupart ont été retirées du jeu en 1.0.</p>'}`:`<h3>${k?'Gemme brute niveau '+k:'Pas découpables'}</h3>`;
+  const H=ks.map(k=>`<div class="cg">${hd(k)}<div class="cl">${G.get(k).map(g=>gline(g,u)).join('')}</div></div>`);$('cx').innerHTML=H.join('')}
+$('cf').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.k){C.k=d.k;C.r=null;C.t=''}else if('r'in d)C.r=d.r===''?null:+d.r;else if(d.c)C.c=C.c===+d.c?null:+d.c;else if(d.mine)C.mine=!C.mine;const s=Object.entries(d)[0];catalogue();$('cf').querySelector(`[data-${s[0]}="${s[1]}"]`)?.focus({preventScroll:true})};
+$('cf').onchange=e=>{if(e.target.id==='ct'){C.t=e.target.value;catalogue();$('ct').focus({preventScroll:true})}};let cqt;$('cq').oninput=e=>{clearTimeout(cqt);cqt=setTimeout(()=>{C.q=e.target.value;catalogue()},120)};
+
 /* ---------- passifs ---------- */
 function info(id,b){const n=T.get(id);if(!n)return null;let name=n.n,s=n.s;const v=n.v?.[b?.vars[id]];if(v)[name,s]=v;const w=n.w?.[b?.asc]||n.w?.[b?.cls];if(w)[name,s]=w;if(n.t==='attr'&&b?.attr[id]){name=b.attr[id];s=['+5 to '+name]}return{name,s,t:n.t,a:n.a}}
 function passives(a,b){
@@ -395,10 +427,10 @@ $('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('zf').onclick=()
 const ro=new ResizeObserver(draw);ro.observe(cv);
 
 /* ---------- onglets ---------- */
-const TABS=['stats','stuff','mods','passifs','gemmes'];
+const TABS=['stats','stuff','mods','passifs','gemmes','catalogue'];
 function tab(first){let h=location.hash.slice(1);if(!TABS.includes(h))h=first&&TABS.includes(LS.get('tab'))?LS.get('tab'):'stats';LS.set('tab',h);
   TABS.forEach(t=>$('t-'+t).hidden=t!==h);document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw()}
+  const y=$('res').offsetTop;if(!first&&scrollY>y)scrollTo(0,y);if(h==='passifs')draw();if(h==='catalogue')catalogue()}
 addEventListener('hashchange',()=>tab());tab(true);
 
 /* ---------- paramètres et mises à jour ---------- */
@@ -421,7 +453,7 @@ addEventListener('pointerdown',e=>{if(SET.open&&!SET.busy&&!e.target.closest?.('
 
 /* ---------- rendu ---------- */
 let last='';
-function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b)}
+function render(){slot('a');slot('b');const{a,b}=S,ok=a&&b;$('res').hidden=!ok;if(!ok)return;const k=a.code+b.code;if(k!==last){last=k;V=null;sim={a:{},b:{}};sel=null;off={a:{},b:{}};cs={a:{},b:{}}}stats(a,b);gear(a,b);tryon();gems(a,b);passives(a,b);if(!$('t-catalogue').hidden)catalogue()}
 $('only').checked=S.only;$('only').onchange=e=>{S.only=e.target.checked;LS.set('only',S.only);render()};
 async function start(d){const c=d?.a||d?.b?d:LS.get('cur');slot('a');slot('b');
   if(c?.me==='b')RL={a:'autre',b:'moi'};if(c?.a||c?.b){for(const k of['a','b'])if(c[k])await load(k,c[k].code,c[k].name,c[k].ex)}else await example().catch(()=>{});
