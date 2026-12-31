@@ -68,3 +68,31 @@ function __btry(lots,eid,ss)
     R[#R+1]='{'..table.concat(r,',')..'}' end
   collectgarbage() return '['..table.concat(R,',')..']'
 end
+-- tableau par niveau : le build chargé par __bopen, seul le niveau de la gemme change
+function __blvl(lo,hi,eid,ss)
+  if not BG or build.skillsTab~=BM then return 'null' end
+  local ge,sk=nil,nil for _,x in ipairs(BG.gemList) do local e=x.gemData and x.gemData.grantedEffect or x.grantedEffect if e and not e.support then sk=x break end end
+  if not sk then return '{"rows":[]}' end
+  -- skill donné par un objet : son niveau est relu sur l'objet à chaque calcul, on le change donc là
+  local GS={} if BG.source then for _,it in pairs(build.itemsTab.items) do for _,z in ipairs(it.grantedSkills or {}) do if z.skillId==sk.skillId then GS[#GS+1]={z,z.level} end end end end
+  local function put(l) sk.level=l for _,z in ipairs(GS) do z[1].level=l end end
+  local function run()
+    for pass=1,2 do build.buildFlag=true runCallback('OnFrame') local ok=true
+      for i,a in ipairs(BG.displaySkillList or {}) do local e=a.activeEffect.grantedEffect if e.id==eid then ge=e local src=a.activeEffect.srcInstance src.statSet=src.statSet or {}
+        if BG.mainActiveSkill~=i or (src.statSet[e.id] or 1)~=ss then BG.mainActiveSkill=i src.statSet[e.id]=ss ok=false end break end end
+      if ok then break end end
+    return build.calcsTab.mainEnv.player.mainSkill.activeEffect.level end
+  local g0=sk.level local cur=run() local bonus=cur-g0 local R={}
+  local max=0 for l in pairs(ge.levels) do if l>max then max=l end end
+  for lv=lo,math.min(hi,max) do if lv-bonus>=1 then put(lv-bonus) local real=run()
+    if real==lv then
+      local o=build.calcsTab.mainOutput local m=o.Minion or {} local r={} local set=ge.statSets[ss] or ge.statSets[1]
+      for _,k in ipairs{'CombinedDPS','TotalDPS','TotalDotDPS','AverageDamage','ManaCost','ManaPerSecondCost','LifeCost','CritChance'} do local v=o[k] if type(v)=='number' and v==v and v~=0 and v<1e300 then r[#r+1]=q(k)..':'..string.format('%.10g',v) end end
+      if m.CombinedDPS then r[#r+1]='"mCombinedDPS":'..string.format('%.10g',m.CombinedDPS) end
+      local t='' local L=(set.levels[lv] or {}).baseMultiplier or (ge.levels[lv] or {}).baseMultiplier if L then t=math.floor(L*100+.5)..' % de l’arme' end
+      pcall(function() local st=calcLib.buildSkillInstanceStats({level=lv,quality=0,actorLevel=(ge.levels[lv] or {}).levelRequirement},ge,set)
+        local seen={} for _,ln in ipairs((data.describeStats(st,set.statDescriptionScope))) do if not seen[ln] then seen[ln]=1 ln=ln:gsub('%^x%x%x%x%x%x%x',''):gsub('%^%d','') local a,b=ln:match('Deals ([%d%.]+) to ([%d%.]+)') if a then local v=a..' à '..b if not t:find(v,1,true) then t=(t~='' and t..' + ' or '')..v end else a=ln:match('Deals ([%d%.]+)[^\n]* per second') or ln:match('Deals ([%d%.]+) Base') if a then t=(t~='' and t..' + ' or '')..a..' par s' end end end end end)
+      R[#R+1]='{"l":'..lv..',"g":'..(lv-bonus)..',"b":'..q(t)..',"o":{'..table.concat(r,',')..'}}' end end end
+  for _,z in ipairs(GS) do z[1].level=z[2] end sk.level=g0 run() collectgarbage()
+  return '{"cur":'..cur..',"bonus":'..bonus..',"max":'..max..',"rows":['..table.concat(R,',')..']}'
+end
