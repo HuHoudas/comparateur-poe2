@@ -2,8 +2,8 @@
  "version": 2026123110,
  "lanceur": 2,
  "exe": {
-  "version": 3,
-  "sha256": "de5b2f019349f42862cfcb3c149156145ebcdfcd17b0baf7eb372abcc684b725"
+  "version": 4,
+  "sha256": "45f50e26273efecb76a254ae812c4f8ac937c1dff5db973c45e8424be6875389"
  },
  "fichiers": {
   "index.html": {

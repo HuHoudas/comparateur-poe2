@@ -34,9 +34,10 @@ const addr = "127.0.0.1:47821"
 
 // remplaçable à la compilation pour les tests
 var (
-	source  = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/app/www/"
-	paquet  = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/main/telecharger/ComparateurPoE2.zip"
-	numero  = "3" // version de l'exe, à augmenter quand ce programme change
+	// GitHub garde « main » en cache 5 minutes : on demande d'abord le dernier envoi, puis on lit à cette adresse exacte
+	dernier = "https://api.github.com/repos/HuHoudas/comparateur-poe2/commits/main"
+	depot   = "https://raw.githubusercontent.com/HuHoudas/comparateur-poe2/"
+	numero  = "4" // version de l'exe, à augmenter quand ce programme change
 	lanceur = 0
 )
 
@@ -225,9 +226,22 @@ func annonce() {
 	mu.Unlock()
 }
 
-func entete() (brut []byte, t manifeste, err error) {
+var envoi = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+func entete() (brut []byte, t manifeste, racine string, err error) {
 	c := &http.Client{Timeout: 20 * time.Second}
-	if brut, err = lireURL(c, source+"manifest.json?t="+strconv.FormatInt(time.Now().Unix(), 10), 100_000); err == nil {
+	racine = depot + "main/"
+	if q, e := http.NewRequest("GET", dernier, nil); e == nil {
+		q.Header.Set("Accept", "application/vnd.github.sha")
+		if r, e := c.Do(q); e == nil {
+			b, _ := io.ReadAll(io.LimitReader(r.Body, 100))
+			r.Body.Close()
+			if v := strings.TrimSpace(string(b)); r.StatusCode == 200 && envoi.MatchString(v) {
+				racine = depot + v + "/"
+			}
+		}
+	}
+	if brut, err = lireURL(c, racine+"app/www/manifest.json", 100_000); err == nil {
 		err = json.Unmarshal(brut, &t)
 	}
 	return
@@ -238,7 +252,7 @@ func entete() (brut []byte, t manifeste, err error) {
 func majour() string {
 	unSeul.Lock()
 	defer unSeul.Unlock()
-	brut, tete, err := entete()
+	brut, tete, racine, err := entete()
 	if err != nil {
 		return "horsligne"
 	}
@@ -262,7 +276,7 @@ func majour() string {
 		if v := pages[k]; v != nil && bon(v, tete.Fichiers[k].Sha256) {
 			return v, nil // inchangé
 		}
-		return lireURL(c, source+n+"?v="+tete.Fichiers[k].Sha256[:8], 30_000_000)
+		return lireURL(c, racine+"app/www/"+n, 30_000_000)
 	})
 	if err != nil {
 		return "erreur"
@@ -293,14 +307,14 @@ func majour() string {
 func majExe() (string, error) {
 	unSeul.Lock()
 	defer unSeul.Unlock()
-	_, t, err := entete()
+	_, t, racine, err := entete()
 	if err != nil {
 		return "", err
 	}
 	if t.Exe.Version <= lanceur {
 		return "", errors.New("déjà à jour")
 	}
-	b, err := lireURL(&http.Client{Timeout: 5 * time.Minute}, paquet+"?v="+strconv.Itoa(t.Exe.Version), 60_000_000)
+	b, err := lireURL(&http.Client{Timeout: 5 * time.Minute}, racine+"telecharger/ComparateurPoE2.zip", 60_000_000)
 	if err != nil {
 		return "", err
 	}
