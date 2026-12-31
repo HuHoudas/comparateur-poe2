@@ -195,7 +195,7 @@ function build(o){const f=fbase(o);if(!f)return null;const{b,u}=f,it=blank(b.n+'
   // runes : par leur nom, sinon par leur effet
   const RK=rkeys(it),RL2=rlist(it);it.rn=o.rn.slice(0,it.k||9).map(n=>K.R[n]?n:'');if(it.rn.some(Boolean))L=L.filter(l=>l.k!=='rune');for(const l of[...L]){if(l.k!=='rune')continue;for(let n=1;n<=4;n++){const h=RL2.find(([,x])=>x.some(y=>y[0].some(t=>nk(t)===nk(l.t)&&(t.match(/\d+(\.\d+)?/g)||[]).every((v,i)=>Math.abs(v*n-(l.t.match(/\d+(\.\d+)?/g)||[])[i])<1e-6))));if(h){for(let i=0;i<n;i++)it.rn.push(h[0]);eat(l);break}}if(L.includes(l)){it.en.push({t:l.t,g:'',v:[],f:'ench'});eat(l)}}it.k=Math.max(it.k,it.rn.length);
   // enchantement de corruption
-  for(const l of[...L])if(l.k==='enchant'||l.k==='implicit'){for(const i in K.M)if(i[0]==='V'){const v=K.M[i][2].includes('\n')?null:fit(K.M[i][2],l.t,l.raw?1:cscale(it,K.M[i][6]));if(v){it.en.push({i,v,f:'ench'});eat(l);break}}if(L.includes(l)){it.en.push({t:l.t,g:'',v:[],f:'ench'});eat(l)}}
+  for(const l of[...L])if(l.k==='enchant'||l.k==='implicit'){for(const i in K.M)if(i[0]==='V'){const v=K.M[i][2].includes('\n')?null:fit(K.M[i][2],l.t,l.raw?1:cscale(it,K.M[i][6]));if(v){it.en.push({i,v,f:'ench'});eat(l);break}}if(L.includes(l)){if(!nk(it.im.map(m=>m.t.replace(/\n/g,' ')).join(' ')).includes(nk(l.t)))it.en.push({t:l.t,g:'',v:[],f:'ench'});eat(l)}}
   if(u){for(const[t,g]of u.m){const P=t.split('\n'),V=[],U=[];let ok=true;for(const p of P){const l=L.find(l=>!U.includes(l)&&fit(p,l.t,l.raw?1:cscale(it,g)));if(!l){ok=false;break}U.push(l);V.push(...fit(p,l.t,l.raw?1:cscale(it,g)))}if(ok){U.forEach(eat);it.m.push({t,g,v:V,f:''})}}L.forEach(l=>it.m.push({t:l.t,g:'',v:[],f:'raw'}))}
   else if(it.r!=='N')it.m=solve(it,L);
   return it}
