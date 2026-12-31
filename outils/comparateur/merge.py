@@ -22,7 +22,7 @@ js=r(js,"const old=oq>=0&&","const old=!o.raw&&oq>=0&&")
 assert js[0]=='{' and js.rstrip()[-1]=='}'
 js='async function cataTab(){\n'+js.strip()[1:-1].rstrip()+'\nreturn L=>{ctl?.abort();ctl=null;return show(L)};\n}'
 # --- insérer
-html=html.replace('<p id="k-st"','<div id="fromb"></div><p id="k-st"')
+html=html.replace('<div class="stl">','<div id="fromb"></div><div class="stl">')
 html=r(html,'Colle un screen de ta bague, de ton amulette ou de ton joyau, et la page te donne le bon.','Clique sur un objet d’un de tes builds, ou colle un screen, et la page te donne le bon.')
 assert 'id="fromb"' in html
 sec='''<style>
