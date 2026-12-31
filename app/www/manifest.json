@@ -1,5 +1,5 @@
 {
- "version": 2026123143,
+ "version": 2026123144,
  "lanceur": 2,
  "exe": {
   "version": 4,
@@ -7,8 +7,8 @@
  },
  "fichiers": {
   "index.html": {
-   "sha256": "6fdafad84292c5f28ccac10305d7bb6d44830e682efbcb0a33dac9e90774c895",
-   "taille": 104436
+   "sha256": "c8d332100dcc6daddeaedc245a7279b8507a38c506845eea0f5781396194ef92",
+   "taille": 112121
   },
   "icons.json": {
    "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",
