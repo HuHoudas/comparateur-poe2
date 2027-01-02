@@ -39,6 +39,19 @@ function __ctopn(k)
   for _,z in ipairs{'TotalDotDPS','TotalDPS'} do local w=o[z] if type(w)=='number' and w==w and w>v then v=w end end
   collectgarbage() return '['..q(n)..','..string.format('%.10g',math.min(v,1e300))..']'
 end
+-- conditions de combat que PoB propose pour ce build (mêmes règles d'affichage que son onglet Config)
+function __cconds(xml)
+  loadBuildFromXML(xml,'calc')
+  if __mainObject__.promptMsg then local m=__mainObject__.promptMsg __mainObject__.promptMsg=nil error(tostring(m)) end
+  local T,sec,out=build.configTab,'',{}
+  for _,v in ipairs(LoadModule('Modules/ConfigOptions')) do
+    if v.section then sec=v.section elseif v.var and (v.type=='check' or v.type=='count' or v.type=='countAllowZero' or v.type=='integer') and (sec=='When In Combat' or sec=='For Effective DPS') then
+      local c=T.varControls[v.var] local ok,sh=pcall(function() if type(c.shown)=='function' then return c.shown() end return c.shown end)
+      if ok and sh then local cur=T.input[v.var] if cur==nil then cur=v.defaultState end
+        out[#out+1]='['..q(v.var)..','..q(StripEscapes((v.label or ''):gsub(':$','')))..','..q(v.type=='check' and 'c' or 'n')..','..q(sec)..','..(cur==nil and 'null' or type(cur)=='string' and q(cur) or tostring(cur))..','..q(type(v.tooltip)=='string' and StripEscapes(v.tooltip) or '')..']' end
+    end end
+  return '['..table.concat(out,',')..']'
+end
 -- builder : mesure chaque partie de la compétence principale du XML
 function __bcalc(xml)
   loadBuildFromXML(xml,'calc')

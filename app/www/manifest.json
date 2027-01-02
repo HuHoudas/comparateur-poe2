@@ -1,5 +1,5 @@
 {
- "version": 2027010102,
+ "version": 2027010201,
  "lanceur": 2,
  "exe": {
   "version": 5,
@@ -7,16 +7,16 @@
  },
  "fichiers": {
   "index.html": {
-   "sha256": "843f66e367eb10f27e7b5782bcfe28d9d6627164318667795de51efb23646af9",
-   "taille": 121901
+   "sha256": "c84e6ad2c9ee3a63d803cf5711f48d90cb404a8d855d56e6addf0da66112f2a7",
+   "taille": 123576
   },
   "icons.json": {
    "sha256": "d0522858ff657404a2bd9cacac613d18d560f45974d0542a334cd3c4b7cd1b90",
    "taille": 32
   },
   "engine.js": {
-   "sha256": "87b17b59a632f8679259a629a1ad4bc5ad0fb292a0f80e43a1fc83a90076264e",
-   "taille": 111922
+   "sha256": "3e7c867160f45a0ada46b0cf2d8e973e1aca62b8d7793d1f4d6cbfcd4d5350d9",
+   "taille": 112315
   },
   "example.json": {
    "sha256": "50981cd4fd8433620fe919eaf44147ca26bf905be2d193ead96fe24252015f42",
